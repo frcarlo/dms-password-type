@@ -218,8 +218,11 @@ PluginComponent {
             return;
         if (closeFn)
             closeFn();
-        Quickshell.execDetached(["bash", helper, item.src, "type", item.id, field, backend,
-                                 String(keyDelay), String(typeDelay), String(pressEnter), targetLayout]);
+        // A child process of the shell, not execDetached: the 1Password app checks
+        // the caller's process and drops detached ones ("InvalidClientInfo",
+        // op: "connection reset"). The helper reports errors itself via notify-send.
+        run(item.src, ["type", item.id, field, backend, String(keyDelay), String(typeDelay),
+                       String(pressEnter), targetLayout]);
         touch();
     }
 

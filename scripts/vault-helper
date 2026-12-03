@@ -107,10 +107,25 @@ op_list() {
 op_get() { # FIELD ID -> value on stdout, CLI errors on stderr
     # timeout: op may wait for the app's unlock prompt.
     case "$1" in
-        password) timeout 120 op item get "$2" --fields label=password --reveal </dev/null ;;
-        username) timeout 120 op item get "$2" --fields label=username </dev/null ;;
+        password) op_field PASSWORD "$2" ;;
+        username) op_field USERNAME "$2" ;;
         totp)     timeout 120 op item get "$2" --otp </dev/null ;;
     esac
+}
+
+op_field() { # PURPOSE ID -> value of the item's username/password field
+    # Labels are user-editable and differ in imported items ("Passwort", "E-Mail",
+    # "login"...), so `--fields label=password` fails there. The built-in login
+    # fields carry a fixed purpose instead; fall back to id, then field type.
+    timeout 120 op item get "$2" --format json --reveal </dev/null | jq -r --arg p "$1" '
+        [.fields[]?] as $f
+        | first(
+            ($f[] | select(.purpose == $p)),
+            ($f[] | select(.id == ($p | ascii_downcase))),
+            ($f[] | select($p == "PASSWORD" and .type == "CONCEALED"))
+            | .value // empty | select(. != "")
+          )
+          // ("no \($p | ascii_downcase) field in this item" | halt_error(1))'
 }
 
 op_favorite() { op item edit "$1" --favorite "$2" >/dev/null 2>&1; }
