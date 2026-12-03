@@ -1,0 +1,611 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.Common
+import qs.Widgets
+import qs.DCommon.Widgets as DCommon
+import qs.Modules.Plugins
+
+// Password manager in the bar: pick a login from Bitwarden and/or 1Password,
+// the widget types it as keystrokes into the window that had focus before
+// (e.g. an RDP session without clipboard). All vault access goes through
+// scripts/vault-helper; secrets never reach QML.
+PluginComponent {
+    id: root
+
+    readonly property string pid: "bitwardenType"
+    readonly property string helper: Qt.resolvedUrl("scripts/vault-helper").toString().replace(/^file:\/\//, "")
+
+    // --- Settings -------------------------------------------------------------
+    readonly property bool bwEnabled: pluginData.enableBitwarden ?? true
+    readonly property bool opEnabled: pluginData.enableOnePassword ?? true
+    readonly property string backend: pluginData.backend ?? "wtype"
+    readonly property int keyDelay: pluginData.keyDelay ?? 15
+    readonly property int typeDelay: pluginData.typeDelay ?? 800
+    readonly property bool pressEnter: pluginData.pressEnter ?? false
+    readonly property int autoLockMinutes: pluginData.autoLockMinutes ?? 60
+
+    readonly property var providerNames: ({ "bw": "Bitwarden", "op": "1Password" })
+    readonly property var providerTags: ({ "bw": "BW", "op": "1P" })
+    readonly property var enabledProviders: [bwEnabled ? "bw" : "", opEnabled ? "op" : ""].filter(p => p !== "")
+
+    // --- State (per provider; objects are replaced so bindings update) ---------
+    // state: unknown | locked | unlocked | unauthenticated | missing | error
+    property var pstate: ({ "bw": "unknown", "op": "unknown" })
+    property var pitems: ({ "bw": [], "op": [] })
+    property var pbusy: ({ "bw": false, "op": false })
+    // 1Password is loaded once automatically per lock cycle; after that only by button,
+    // so a cancelled unlock prompt does not come back on every open.
+    property bool opAutoTried: false
+    property string errorText: ""
+    property string query: ""
+
+    readonly property var items: enabledProviders.reduce((all, p) => all.concat(pitems[p]), [])
+    readonly property bool anyUnlocked: enabledProviders.some(p => pstate[p] === "unlocked")
+    readonly property bool anyBusy: enabledProviders.some(p => pbusy[p])
+    readonly property bool mixed: enabledProviders.filter(p => pstate[p] === "unlocked").length > 1
+
+    // Favorites first, then by name; the search keeps that order.
+    readonly property var filtered: {
+        const q = query.trim().toLowerCase();
+        const hits = q === "" ? items.slice()
+            : items.filter(i => i.name.toLowerCase().includes(q)
+                              || i.user.toLowerCase().includes(q)
+                              || i.uri.toLowerCase().includes(q));
+        return hits.sort((a, b) => (b.fav - a.fav)
+                                   || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    }
+    readonly property int favoriteCount: items.filter(i => i.fav).length
+
+    function tr(s) {
+        return I18n.trFor(pid, s);
+    }
+
+    function setIn(obj, key, value) {
+        const copy = Object.assign({}, obj);
+        copy[key] = value;
+        return copy;
+    }
+    function setState(p, s) { pstate = setIn(pstate, p, s); }
+    function setBusy(p, b) { pbusy = setIn(pbusy, p, b); }
+    function setItems(p, list) { pitems = setIn(pitems, p, list); }
+
+    // --- Running the helper ------------------------------------------------------
+    Component {
+        id: procComponent
+
+        Process {
+            id: proc
+            property var callback: null
+            stdout: StdioCollector { id: out }
+            stderr: StdioCollector { id: err }
+            onExited: function(exitCode) {
+                if (proc.callback)
+                    proc.callback(exitCode, out.text, err.text.trim());
+                proc.destroy();
+            }
+        }
+    }
+
+    // run("bw", ["list"], (code, stdout, stderr) => ..., { ENV: "x" })
+    function run(provider, args, callback, env) {
+        const proc = procComponent.createObject(root, {
+            command: ["bash", helper, provider].concat(args),
+            environment: env ?? {},
+            callback: callback ?? null
+        });
+        proc.running = true;
+    }
+
+    // --- Actions -------------------------------------------------------------------
+    // interactive: the user opened the popout, so 1Password may show its unlock prompt
+    function refreshStatus(interactive) {
+        for (const p of enabledProviders) {
+            if (pstate[p] === "unlocked")
+                continue;
+            run(p, ["status"], (code, out) => {
+                const s = out.trim() || "error";
+                if (s === "unlocked") {
+                    setState(p, s);
+                    if (pitems[p].length === 0)
+                        loadItems(p);
+                } else if (p === "op" && s === "locked" && interactive && !opAutoTried) {
+                    opAutoTried = true;
+                    loadItems("op");
+                } else {
+                    setState(p, s);
+                }
+            });
+        }
+    }
+
+    function loadItems(p) {
+        if (pbusy[p])
+            return;
+        setBusy(p, true);
+        run(p, ["list"], (code, out, err) => {
+            setBusy(p, false);
+            let list = null;
+            if (code === 0) {
+                try {
+                    list = JSON.parse(out).map(i => Object.assign(i, { src: p }));
+                } catch (e) {
+                    list = null;
+                }
+            }
+            if (list === null) {
+                setItems(p, []);
+                setState(p, "locked");
+                if (p === "bw")
+                    errorText = tr(err || "Could not read the vault.");
+                return;
+            }
+            setItems(p, list);
+            setState(p, "unlocked");
+            touch();
+        });
+    }
+
+    function unlock(p, password) {
+        errorText = "";
+        if (p === "op") {
+            loadItems("op"); // opens the 1Password app prompt
+            return;
+        }
+        if (!password || pbusy.bw)
+            return;
+        setBusy("bw", true);
+        run("bw", ["unlock"], (code, out, err) => {
+            setBusy("bw", false);
+            if (code === 0)
+                loadItems("bw");
+            else
+                errorText = tr(err || "Wrong master password.");
+        }, { "VH_MP": password });
+    }
+
+    function lock() {
+        for (const p of enabledProviders) {
+            setItems(p, []);
+            if (pstate[p] === "unlocked")
+                setState(p, "locked");
+            run(p, ["lock"]);
+        }
+        opAutoTried = true;
+        query = "";
+        autoLock.stop();
+    }
+
+    function sync() {
+        errorText = "";
+        for (const p of enabledProviders) {
+            if (pstate[p] !== "unlocked")
+                continue;
+            setBusy(p, true);
+            run(p, ["sync"], code => {
+                setBusy(p, false);
+                if (code !== 0)
+                    errorText = tr("Sync failed.");
+                loadItems(p);
+            });
+        }
+    }
+
+    function setFav(item, value) {
+        const list = pitems[item.src].map(i => i.id === item.id ? Object.assign({}, i, { fav: value }) : i);
+        setItems(item.src, list);
+    }
+
+    // Toggles the favorite flag in the password manager itself, so it syncs to
+    // its other apps. The list updates at once and is reverted if saving fails.
+    function toggleFavorite(item) {
+        if (!item)
+            return;
+        const value = !item.fav;
+        setFav(item, value);
+        run(item.src, ["favorite", item.id, String(value)], code => {
+            if (code !== 0) {
+                setFav(item, !value);
+                errorText = tr("Could not save the favorite.");
+            }
+        });
+    }
+
+    // field: password | username | totp | login (username, Tab, password)
+    function typeItem(item, field, closeFn) {
+        if (!item)
+            return;
+        if (closeFn)
+            closeFn();
+        Quickshell.execDetached(["bash", helper, item.src, "type", item.id, field, backend,
+                                 String(keyDelay), String(typeDelay), String(pressEnter)]);
+        touch();
+    }
+
+    function touch() {
+        if (autoLockMinutes > 0)
+            autoLock.restart();
+    }
+
+    Timer {
+        id: autoLock
+        interval: Math.max(1, root.autoLockMinutes) * 60000
+        onTriggered: root.lock()
+    }
+
+    Component.onCompleted: refreshStatus(false)
+
+    onEnabledProvidersChanged: refreshStatus(false)
+
+    pillRightClickAction: function() {
+        root.lock();
+    }
+
+    popoutWidth: 440
+
+    // --- Bar ------------------------------------------------------------------
+    horizontalBarPill: Component {
+        DankIcon {
+            name: root.anyUnlocked ? "key" : "lock"
+            size: Theme.iconSize - 6
+            color: root.anyUnlocked ? Theme.primary : Theme.surfaceText
+        }
+    }
+
+    verticalBarPill: Component {
+        DankIcon {
+            name: root.anyUnlocked ? "key" : "lock"
+            size: Theme.iconSize - 6
+            color: root.anyUnlocked ? Theme.primary : Theme.surfaceText
+        }
+    }
+
+    // --- Popout ---------------------------------------------------------------
+    popoutContent: Component {
+        Item {
+            id: popout
+
+            property var parentPopout: null
+            property var closePopout: null
+
+            implicitHeight: content.implicitHeight
+
+            function focusField() {
+                if (root.anyUnlocked)
+                    searchField.forceActiveFocus();
+                else if (root.bwEnabled && root.pstate.bw === "locked")
+                    passwordField.forceActiveFocus();
+            }
+
+            Connections {
+                target: popout.parentPopout
+                function onOpened() {
+                    root.errorText = "";
+                    root.refreshStatus(true);
+                    popout.focusField();
+                }
+            }
+
+            Connections {
+                target: root
+                function onAnyUnlockedChanged() {
+                    Qt.callLater(popout.focusField);
+                }
+            }
+
+            Column {
+                id: content
+                width: parent.width
+                spacing: Theme.spacingM
+
+                // Header
+                Item {
+                    width: parent.width
+                    height: 40
+
+                    DankIcon {
+                        id: headIcon
+                        name: root.anyUnlocked ? "key" : "lock"
+                        size: Theme.iconSize + 4
+                        color: Theme.primary
+                        anchors.left: parent.left
+                        anchors.leftMargin: Theme.spacingS
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Column {
+                        anchors.left: headIcon.right
+                        anchors.leftMargin: Theme.spacingM
+                        anchors.right: headButtons.left
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        StyledText {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: root.enabledProviders.map(p => root.providerNames[p]).join(" & ") || root.tr("Passwords")
+                            font.pixelSize: Theme.fontSizeLarge
+                            font.weight: Font.Medium
+                            color: Theme.surfaceText
+                        }
+                        StyledText {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: root.anyBusy ? root.tr("Working…")
+                                  : root.anyUnlocked ? root.tr("%1 logins").arg(root.items.length)
+                                                       + (root.favoriteCount > 0 ? " · " + root.tr("%1 favorites").arg(root.favoriteCount) : "")
+                                  : root.enabledProviders.length === 0 ? root.tr("No password manager enabled")
+                                  : root.tr("Locked")
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: Theme.surfaceVariantText
+                        }
+                    }
+
+                    Row {
+                        id: headButtons
+                        visible: root.anyUnlocked
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.spacingXS
+
+                        DankActionButton {
+                            iconName: "sync"
+                            tooltipText: root.tr("Sync vault")
+                            onClicked: root.sync()
+                        }
+                        DankActionButton {
+                            iconName: "lock"
+                            tooltipText: root.tr("Lock")
+                            onClicked: {
+                                root.lock();
+                                if (popout.closePopout)
+                                    popout.closePopout();
+                            }
+                        }
+                    }
+                }
+
+                // --- Bitwarden: setup hint or master password ---
+                StyledText {
+                    visible: root.bwEnabled && ["unauthenticated", "missing", "error"].includes(root.pstate.bw)
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    text: root.pstate.bw === "missing"
+                          ? root.tr("Bitwarden: the CLI (bw) is not installed.")
+                          : root.tr("Bitwarden: the CLI is not logged in. Run \"bw login\" once in a terminal.")
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                }
+
+                Column {
+                    visible: root.bwEnabled && root.pstate.bw === "locked"
+                    width: parent.width
+                    spacing: Theme.spacingS
+
+                    DCommon.DTextField {
+                        id: passwordField
+                        width: parent.width
+                        echoMode: TextInput.Password
+                        showPasswordToggle: true
+                        leftIconName: "password"
+                        placeholderText: root.tr("Bitwarden master password")
+                        busy: root.pbusy.bw
+                        isError: root.errorText !== ""
+                        onAccepted: {
+                            root.unlock("bw", text);
+                            text = "";
+                        }
+                    }
+
+                    DankButton {
+                        text: root.tr("Unlock Bitwarden")
+                        enabled: !root.pbusy.bw
+                        anchors.right: parent.right
+                        onClicked: {
+                            root.unlock("bw", passwordField.text);
+                            passwordField.text = "";
+                        }
+                    }
+                }
+
+                // --- 1Password: setup hint or unlock via app ---
+                StyledText {
+                    visible: root.opEnabled && ["unauthenticated", "missing", "error"].includes(root.pstate.op)
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    text: root.pstate.op === "missing"
+                          ? root.tr("1Password: the CLI (op) is not installed.")
+                          : root.tr("1Password: turn on \"Integrate with 1Password CLI\" in the app under Settings > Developer.")
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                }
+
+                Item {
+                    visible: root.opEnabled && root.pstate.op === "locked"
+                    width: parent.width
+                    height: 40
+
+                    StyledText {
+                        anchors.left: parent.left
+                        anchors.right: opButton.left
+                        anchors.rightMargin: Theme.spacingS
+                        anchors.verticalCenter: parent.verticalCenter
+                        wrapMode: Text.WordWrap
+                        text: root.pbusy.op ? root.tr("Waiting for the 1Password app…")
+                                            : root.tr("1Password is locked.")
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.surfaceVariantText
+                    }
+
+                    DankButton {
+                        id: opButton
+                        text: root.tr("Unlock 1Password")
+                        enabled: !root.pbusy.op
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        onClicked: root.unlock("op")
+                    }
+                }
+
+                StyledText {
+                    visible: root.errorText !== ""
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    text: root.errorText
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.error
+                }
+
+                // --- Search + list ---
+                DCommon.DTextField {
+                    id: searchField
+                    visible: root.anyUnlocked
+                    width: parent.width
+                    leftIconName: "search"
+                    showClearButton: true
+                    placeholderText: root.tr("Search… (Enter types the first password)")
+                    text: root.query
+                    onTextEdited: root.query = text
+                    onCleared: root.query = ""
+                    onAccepted: root.typeItem(root.filtered[0], "password", popout.closePopout)
+                }
+
+                ListView {
+                    id: list
+                    visible: root.anyUnlocked
+                    width: parent.width
+                    height: Math.min(contentHeight, 380)
+                    clip: true
+                    spacing: 2
+                    model: root.filtered
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    delegate: Rectangle {
+                        id: row
+                        required property var modelData
+                        required property int index
+
+                        width: list.width
+                        height: 52
+                        radius: Theme.cornerRadius
+                        color: rowArea.containsMouse ? Theme.surfaceContainerHigh
+                               : index === 0 && root.query !== "" ? Theme.surfaceContainer
+                               : "transparent"
+
+                        MouseArea {
+                            id: rowArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.typeItem(row.modelData, "password", popout.closePopout)
+                        }
+
+                        // Favorite star: filled for favorites, faint outline otherwise
+                        DCommon.DActionButton {
+                            id: star
+                            anchors.left: parent.left
+                            anchors.leftMargin: Theme.spacingXS
+                            anchors.verticalCenter: parent.verticalCenter
+                            iconName: "star"
+                            iconFilled: row.modelData.fav
+                            iconColor: row.modelData.fav ? Theme.primary : Theme.surfaceVariantText
+                            opacity: row.modelData.fav || rowArea.containsMouse ? 1 : 0.45
+                            tooltipText: row.modelData.fav ? root.tr("Remove from favorites") : root.tr("Add to favorites")
+                            onClicked: root.toggleFavorite(row.modelData)
+                        }
+
+                        Column {
+                            anchors.left: star.right
+                            anchors.leftMargin: Theme.spacingXS
+                            anchors.right: actions.left
+                            anchors.rightMargin: Theme.spacingS
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Row {
+                                width: parent.width
+                                spacing: Theme.spacingXS
+
+                                // Source tag, only when both managers are unlocked
+                                Rectangle {
+                                    id: tag
+                                    visible: root.mixed
+                                    width: tagText.implicitWidth + 8
+                                    height: tagText.implicitHeight + 2
+                                    radius: 4
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: row.modelData.src === "op" ? Theme.secondaryContainer : Theme.primaryContainer
+
+                                    StyledText {
+                                        id: tagText
+                                        anchors.centerIn: parent
+                                        text: root.providerTags[row.modelData.src]
+                                        font.pixelSize: Theme.fontSizeSmall - 2
+                                        font.weight: Font.Bold
+                                        color: row.modelData.src === "op" ? Theme.onSecondaryContainer : Theme.onPrimaryContainer
+                                    }
+                                }
+
+                                StyledText {
+                                    width: parent.width - (tag.visible ? tag.width + parent.spacing : 0)
+                                    text: row.modelData.name
+                                    elide: Text.ElideRight
+                                    font.pixelSize: Theme.fontSizeMedium
+                                    color: Theme.surfaceText
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                            StyledText {
+                                width: parent.width
+                                visible: text !== ""
+                                text: row.modelData.user
+                                elide: Text.ElideRight
+                                font.pixelSize: Theme.fontSizeSmall
+                                color: Theme.surfaceVariantText
+                            }
+                        }
+
+                        Row {
+                            id: actions
+                            anchors.right: parent.right
+                            anchors.rightMargin: Theme.spacingXS
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 0
+
+                            DankActionButton {
+                                visible: row.modelData.user !== ""
+                                iconName: "person"
+                                tooltipText: root.tr("Type username")
+                                onClicked: root.typeItem(row.modelData, "username", popout.closePopout)
+                            }
+                            DankActionButton {
+                                visible: row.modelData.user !== ""
+                                iconName: "login"
+                                tooltipText: root.tr("Type username, Tab, password")
+                                onClicked: root.typeItem(row.modelData, "login", popout.closePopout)
+                            }
+                            // totp: true / false for Bitwarden, null (unknown) for 1Password
+                            DankActionButton {
+                                visible: row.modelData.totp !== false
+                                iconName: "pin"
+                                tooltipText: root.tr("Type 2FA code")
+                                onClicked: root.typeItem(row.modelData, "totp", popout.closePopout)
+                            }
+                            DankActionButton {
+                                iconName: "keyboard"
+                                tooltipText: root.tr("Type password")
+                                onClicked: root.typeItem(row.modelData, "password", popout.closePopout)
+                            }
+                        }
+                    }
+                }
+
+                StyledText {
+                    visible: root.anyUnlocked && !root.anyBusy && root.filtered.length === 0
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.tr("No matching login")
+                    color: Theme.surfaceVariantText
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,140 @@
+{
+  "%1 favorites": {
+    "%1 favorites": "%1 Favoriten"
+  },
+  "%1 logins": {
+    "%1 logins": "%1 Logins"
+  },
+  "1Password is locked.": {
+    "1Password is locked.": "1Password ist gesperrt."
+  },
+  "1Password was not unlocked.": {
+    "1Password was not unlocked.": "1Password wurde nicht entsperrt."
+  },
+  "1Password: the CLI (op) is not installed.": {
+    "1Password: the CLI (op) is not installed.": "1Password: Die CLI (op) ist nicht installiert."
+  },
+  "1Password: turn on \"Integrate with 1Password CLI\" in the app under Settings > Developer.": {
+    "1Password: turn on \"Integrate with 1Password CLI\" in the app under Settings > Developer.": "1Password: In der App unter Einstellungen > Entwickler \"Mit 1Password CLI integrieren\" einschalten."
+  },
+  "Add to favorites": {
+    "Add to favorites": "Zu Favoriten hinzufügen"
+  },
+  "Auto-lock": {
+    "Auto-lock": "Automatisch sperren"
+  },
+  "Bitwarden master password": {
+    "Bitwarden master password": "Bitwarden-Master-Passwort"
+  },
+  "Bitwarden: the CLI (bw) is not installed.": {
+    "Bitwarden: the CLI (bw) is not installed.": "Bitwarden: Die CLI (bw) ist nicht installiert."
+  },
+  "Bitwarden: the CLI is not logged in. Run \"bw login\" once in a terminal.": {
+    "Bitwarden: the CLI is not logged in. Run \"bw login\" once in a terminal.": "Bitwarden: Die CLI ist nicht angemeldet. Einmalig im Terminal \"bw login\" ausführen."
+  },
+  "Could not read the vault.": {
+    "Could not read the vault.": "Tresor konnte nicht gelesen werden."
+  },
+  "Could not save the favorite.": {
+    "Could not save the favorite.": "Favorit konnte nicht gespeichert werden."
+  },
+  "Delay between keys": {
+    "Delay between keys": "Pause zwischen Tasten"
+  },
+  "Lock": {
+    "Lock": "Sperren"
+  },
+  "Locked": {
+    "Locked": "Gesperrt"
+  },
+  "Locks after this long without use. 1Password follows the lock state of its app.": {
+    "Locks after this long without use. 1Password follows the lock state of its app.": "Sperrt nach so langer Zeit ohne Nutzung. 1Password folgt dem Sperrzustand seiner App."
+  },
+  "Needs the CLI (bw), logged in once with \"bw login\". Unlock with the master password in the popout.": {
+    "Needs the CLI (bw), logged in once with \"bw login\". Unlock with the master password in the popout.": "Braucht die CLI (bw), einmalig angemeldet mit \"bw login\". Entsperrt wird mit dem Master-Passwort im Popout."
+  },
+  "Needs the CLI (op) and, in the 1Password app, Settings > Developer > \"Integrate with 1Password CLI\". Unlocking happens in the app.": {
+    "Needs the CLI (op) and, in the 1Password app, Settings > Developer > \"Integrate with 1Password CLI\". Unlocking happens in the app.": "Braucht die CLI (op) und in der 1Password-App Einstellungen > Entwickler > \"Mit 1Password CLI integrieren\". Entsperrt wird in der App."
+  },
+  "No master password.": {
+    "No master password.": "Kein Master-Passwort."
+  },
+  "No matching login": {
+    "No matching login": "Kein passender Login"
+  },
+  "No password manager enabled": {
+    "No password manager enabled": "Kein Passwort-Manager aktiviert"
+  },
+  "off": {
+    "off": "aus"
+  },
+  "Password Type": {
+    "Password Type": "Password Type"
+  },
+  "Passwords": {
+    "Passwords": "Passwörter"
+  },
+  "Press Enter after typing": {
+    "Press Enter after typing": "Nach dem Tippen Enter drücken"
+  },
+  "Raise it if characters go missing in the remote session.": {
+    "Raise it if characters go missing in the remote session.": "Erhöhen, wenn in der Remote-Sitzung Zeichen fehlen."
+  },
+  "Remove from favorites": {
+    "Remove from favorites": "Aus Favoriten entfernen"
+  },
+  "Search… (Enter types the first password)": {
+    "Search… (Enter types the first password)": "Suchen… (Enter tippt das erste Passwort)"
+  },
+  "Sends the login form right away.": {
+    "Sends the login form right away.": "Schickt das Anmeldeformular direkt ab."
+  },
+  "Sync failed.": {
+    "Sync failed.": "Synchronisieren fehlgeschlagen."
+  },
+  "Sync vault": {
+    "Sync vault": "Tresor synchronisieren"
+  },
+  "Time for the focus to return to the target window after the popout closes.": {
+    "Time for the focus to return to the target window after the popout closes.": "Zeit, bis der Fokus nach dem Schließen des Popouts wieder im Zielfenster liegt."
+  },
+  "Type 2FA code": {
+    "Type 2FA code": "2FA-Code tippen"
+  },
+  "Type password": {
+    "Type password": "Passwort tippen"
+  },
+  "Type username": {
+    "Type username": "Benutzername tippen"
+  },
+  "Type username, Tab, password": {
+    "Type username, Tab, password": "Benutzername, Tab, Passwort tippen"
+  },
+  "Types logins as keystrokes into the window you came from, e.g. a remote desktop without clipboard.": {
+    "Types logins as keystrokes into the window you came from, e.g. a remote desktop without clipboard.": "Tippt Logins als Tastendrücke in das Fenster, aus dem du kommst, z. B. einen Remote-Desktop ohne Zwischenablage."
+  },
+  "Typing tool": {
+    "Typing tool": "Tipp-Programm"
+  },
+  "Unlock 1Password": {
+    "Unlock 1Password": "1Password entsperren"
+  },
+  "Unlock Bitwarden": {
+    "Unlock Bitwarden": "Bitwarden entsperren"
+  },
+  "Wait before typing": {
+    "Wait before typing": "Wartezeit vor dem Tippen"
+  },
+  "Waiting for the 1Password app…": {
+    "Waiting for the 1Password app…": "Warte auf die 1Password-App…"
+  },
+  "Working…": {
+    "Working…": "Arbeite…"
+  },
+  "Wrong master password.": {
+    "Wrong master password.": "Falsches Master-Passwort."
+  },
+  "wtype works with any keyboard layout. Switch to ydotool only if characters come out wrong; it assumes a US layout.": {
+    "wtype works with any keyboard layout. Switch to ydotool only if characters come out wrong; it assumes a US layout.": "wtype funktioniert mit jedem Tastaturlayout. Nur auf ydotool wechseln, wenn falsche Zeichen ankommen; es geht von US-Layout aus."
+  }
+}

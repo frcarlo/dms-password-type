@@ -1,0 +1,22 @@
+{
+    "id": "bitwardenType",
+    "name": "Password Type",
+    "description": "Pick a login from Bitwarden or 1Password in the bar and have it typed as keystrokes, for remote desktops without clipboard. Favorites first, 2FA codes, username + Tab + password.",
+    "version": "1.1.0",
+    "license": "MIT",
+    "author": "frcarlo",
+    "type": "widget",
+    "capabilities": [
+        "dankbar-widget"
+    ],
+    "component": "./BitwardenTypeWidget.qml",
+    "settings": "./BitwardenTypeSettings.qml",
+    "icon": "key",
+    "requires_dms": ">=2.1.0",
+    "permissions": [
+        "settings_read",
+        "settings_write",
+        "process"
+    ],
+    "repo": "https://github.com/frcarlo/dms-password-type"
+}

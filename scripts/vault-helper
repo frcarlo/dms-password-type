@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# Helper for the DMS "Password Type" plugin. Wraps the Bitwarden CLI (bw) and
+# the 1Password CLI (op) behind one interface, so that secrets never pass
+# through QML: the widget only gets names and usernames, passwords go straight
+# from the CLI into the virtual keyboard.
+#
+#   vault-helper PROVIDER status       -> locked | unlocked | unauthenticated | missing
+#   vault-helper PROVIDER unlock       bw: master password in $VH_MP
+#                                      op: asks the 1Password app (app integration)
+#   vault-helper PROVIDER list         JSON: [{id,name,user,uri,totp,fav}], no secrets
+#   vault-helper PROVIDER type ID FIELD BACKEND KEYDELAY_MS WAIT_MS ENTER
+#                                      FIELD: password | username | totp | login
+#   vault-helper PROVIDER favorite ID true|false
+#   vault-helper PROVIDER lock | sync
+#
+# PROVIDER: bw | op
+#
+# Bitwarden's session key is shared with ~/.local/bin/bw-type via
+# $XDG_RUNTIME_DIR/bw-type.session (mode 600, gone after logout).
+# 1Password needs "Integrate with 1Password CLI" in the app (Settings > Developer);
+# the app then handles unlocking and keeps the authorization itself.
+set -uo pipefail
+
+BW_SESSION_FILE="${XDG_RUNTIME_DIR:-/tmp}/bw-type.session"
+# Never prompt: a locked bw would ask for the master password and still exit 0.
+export BW_NOINTERACTION=true
+[[ -r "$BW_SESSION_FILE" ]] && export BW_SESSION="$(<"$BW_SESSION_FILE")"
+
+fail() { echo "$1" >&2; exit 1; }
+
+notify_fail() {
+    notify-send -a "Password Type" -i dialog-error "Password Type" "$1" 2>/dev/null
+    fail "$1"
+}
+
+# --- Bitwarden ----------------------------------------------------------------
+bw_status() {
+    command -v bw >/dev/null || { echo missing; return; }
+    bw status 2>/dev/null | jq -r '.status // "error"'
+}
+
+bw_unlock() {
+    [[ -n "${VH_MP:-}" ]] || fail "No master password."
+    local session
+    session="$(bw unlock --passwordenv VH_MP --raw 2>/dev/null)" || fail "Wrong master password."
+    ( umask 077; printf '%s' "$session" > "$BW_SESSION_FILE" )
+}
+
+bw_list() {
+    bw list items 2>/dev/null | jq -c '
+        [ .[] | select(.type == 1) | {
+            id, name,
+            user: (.login.username // ""),
+            uri:  (.login.uris[0].uri // ""),
+            totp: (.login.totp != null),
+            fav:  (.favorite == true)
+        } ]'
+}
+
+bw_get() { # FIELD ID -> value on stdout
+    bw get "$1" "$2" 2>/dev/null
+}
+
+bw_favorite() { # ID true|false
+    local item
+    item="$(bw get item "$1" 2>/dev/null)" && [[ -n "$item" ]] || return 1
+    jq -c --argjson v "$2" '.favorite = $v' <<<"$item" | bw encode | bw edit item "$1" >/dev/null 2>&1
+}
+
+bw_lock() { bw lock >/dev/null 2>&1; rm -f "$BW_SESSION_FILE"; }
+bw_sync() { bw sync >/dev/null 2>&1; }
+
+# --- 1Password ----------------------------------------------------------------
+op_status() {
+    command -v op >/dev/null || { echo missing; return; }
+    # Without app integration (or an added account) op knows no account at all.
+    # Anything beyond that cannot be checked without triggering the app's unlock
+    # prompt (`op whoami` reports "not signed in" even with working integration),
+    # so the widget treats op as locked until a `list` succeeds.
+    if op account list --format json 2>/dev/null | jq -e 'length > 0' >/dev/null; then
+        echo locked
+    else
+        echo unauthenticated
+    fi
+}
+
+op_unlock() {
+    # Any op command opens the 1Password app's unlock prompt if needed.
+    timeout 120 op vault list --format json </dev/null >/dev/null 2>&1 || fail "1Password was not unlocked."
+}
+
+op_list() {
+    timeout 120 op item list --categories Login --format json </dev/null 2>/dev/null | jq -c '
+        [ .[] | {
+            id,
+            name: .title,
+            user: (.additional_information // ""),
+            uri:  ((.urls // []) | ((map(select(.primary == true))[0] // .[0]) // {}) | .href // ""),
+            totp: null,
+            fav:  (.favorite == true)
+        } ]'
+}
+
+op_get() { # FIELD ID -> value on stdout
+    case "$1" in
+        password) op item get "$2" --fields label=password --reveal 2>/dev/null ;;
+        username) op item get "$2" --fields label=username 2>/dev/null ;;
+        totp)     op item get "$2" --otp 2>/dev/null ;;
+    esac
+}
+
+op_favorite() { op item edit "$1" --favorite "$2" >/dev/null 2>&1; }
+op_lock()     { op signout >/dev/null 2>&1; true; }
+op_sync()     { true; } # op always reads from the server
+
+# --- Typing -------------------------------------------------------------------
+type_stdin() {
+    case "$BACKEND" in
+        wtype)   wtype -d "$KEYDELAY" - ;;
+        ydotool) ydotool type -d "$KEYDELAY" -f - ;;
+        *) return 1 ;;
+    esac
+}
+
+press_key() { # Tab | Return
+    case "$BACKEND" in
+        wtype) wtype -k "$1" ;;
+        ydotool)
+            local code=15; [[ "$1" == Return ]] && code=28
+            ydotool key "$code:1" "$code:0" ;;
+    esac
+}
+
+type_field() { # field -> keystrokes, the secret is never a command-line argument
+    local value
+    value="$("${P}_get" "$1" "$ID")"
+    [[ $? -eq 0 && -n "$value" ]] || notify_fail "Field \"$1\" is not available (vault locked?)."
+    printf '%s' "$value" | type_stdin || notify_fail "Typing with $BACKEND failed."
+    unset value
+}
+
+# --- Main ---------------------------------------------------------------------
+P="${1:-}"; shift || true
+[[ "$P" == bw || "$P" == op ]] || fail "usage: vault-helper bw|op COMMAND ..."
+cmd="${1:-}"; shift || true
+
+case "$cmd" in
+    status) "${P}_status" ;;
+
+    unlock) "${P}_unlock" && echo unlocked ;;
+
+    list)
+        out="$("${P}_list")" && [[ -n "$out" ]] || fail "Could not read the vault."
+        echo "$out" ;;
+
+    type)
+        [[ $# -eq 6 ]] || fail "usage: type ID FIELD BACKEND KEYDELAY_MS WAIT_MS ENTER"
+        ID="$1" FIELD="$2" BACKEND="$3" KEYDELAY="$4" WAIT_MS="$5" ENTER="$6"
+        # Give the compositor time to hand focus back to the target window.
+        sleep "$(awk "BEGIN { print $WAIT_MS / 1000 }")"
+        case "$FIELD" in
+            login)
+                type_field username
+                press_key Tab
+                type_field password ;;
+            password|username|totp)
+                type_field "$FIELD" ;;
+            *) fail "Unknown field: $FIELD" ;;
+        esac
+        [[ "$ENTER" == true ]] && press_key Return
+        exit 0 ;;
+
+    favorite)
+        [[ $# -eq 2 && ( "$2" == true || "$2" == false ) ]] || fail "usage: favorite ID true|false"
+        "${P}_favorite" "$1" "$2" || fail "Could not save the favorite."
+        echo ok ;;
+
+    lock) "${P}_lock"; echo locked ;;
+
+    sync) "${P}_sync" || fail "Sync failed." ;;
+
+    *) fail "usage: vault-helper bw|op status|unlock|list|type|favorite|lock|sync" ;;
+esac
