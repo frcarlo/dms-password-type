@@ -33,10 +33,10 @@ turned off in the settings.
 
 ## Installation
 
-1. Clone the plugin into the DMS plugin folder. The folder name must be the plugin id `bitwardenType`:
+1. Clone the plugin into the DMS plugin folder. The folder name must be the plugin id `passwordType`:
 
    ```bash
-   git clone https://github.com/frcarlo/dms-password-type ~/.config/DankMaterialShell/plugins/bitwardenType
+   git clone https://github.com/frcarlo/dms-password-type ~/.config/DankMaterialShell/plugins/passwordType
    ```
 
 2. Set up the password manager(s):
@@ -61,7 +61,7 @@ turned off in the settings.
    niri (`~/.config/niri/config.kdl`, inside the existing `binds` block):
 
    ```kdl
-   Mod+Alt+P allow-inhibiting=false hotkey-overlay-title="Password Type" { spawn "dms" "ipc" "call" "widget" "toggle" "bitwardenType"; }
+   Mod+Alt+P allow-inhibiting=false hotkey-overlay-title="Password Type" { spawn "dms" "ipc" "call" "widget" "toggle" "passwordType"; }
    ```
 
    `allow-inhibiting=false` is needed so the shortcut still works while a remote
@@ -70,14 +70,14 @@ turned off in the settings.
    Hyprland:
 
    ```ini
-   bind = SUPER ALT, P, exec, dms ipc call widget toggle bitwardenType
+   bind = SUPER ALT, P, exec, dms ipc call widget toggle passwordType
    ```
 
 Check that the CLIs are reachable:
 
 ```bash
-~/.config/DankMaterialShell/plugins/bitwardenType/scripts/vault-helper bw status
-~/.config/DankMaterialShell/plugins/bitwardenType/scripts/vault-helper op status
+~/.config/DankMaterialShell/plugins/passwordType/scripts/vault-helper bw status
+~/.config/DankMaterialShell/plugins/passwordType/scripts/vault-helper op status
 ```
 
 `bw` prints `locked` or `unlocked` once you are logged in, `unauthenticated` before

@@ -13,7 +13,7 @@ import qs.Modules.Plugins
 PluginComponent {
     id: root
 
-    readonly property string pid: "bitwardenType"
+    readonly property string pid: "passwordType"
     readonly property string helper: Qt.resolvedUrl("scripts/vault-helper").toString().replace(/^file:\/\//, "")
 
     // --- Settings -------------------------------------------------------------

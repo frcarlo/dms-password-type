@@ -5,10 +5,10 @@ import qs.Modules.Plugins
 
 PluginSettings {
     id: root
-    pluginId: "bitwardenType"
+    pluginId: "passwordType"
 
     function tr(s) {
-        return I18n.trFor("bitwardenType", s);
+        return I18n.trFor("passwordType", s);
     }
 
     StyledText {
