@@ -1,31 +1,128 @@
-# Password Type (DMS plugin)
+# Password Type for DankMaterialShell
 
 A DankMaterialShell bar widget that types logins from Bitwarden and/or
 1Password as keystrokes into the focused window. Made for remote desktop
-sessions where the clipboard is blocked.
+sessions where the clipboard is blocked: the remote side just sees typing.
 
-- Click the key icon (or bind `dms ipc call widget toggle bitwardenType` to a key),
-  search, click a login. The popout closes and the password is typed into the
-  window you came from.
-- Logins from both managers appear in one list, tagged BW / 1P when both are unlocked.
-- Per login: type password, username, username + Tab + password, or the 2FA code.
-- Enter in the search field types the password of the first match.
-- Favorites (the managers' own favorite flag) are listed first; the star toggles it.
-- Right-click the icon to lock. Auto-lock after inactivity is configurable.
+## Features
+
+- One list for Bitwarden and 1Password, tagged BW / 1P when both are unlocked
+- Search; Enter types the password of the first match
+- Per login: type password, username, username + Tab + password, or the 2FA code
+- Favorites first; the star toggles the manager's own favorite flag, so it syncs to its other apps
+- Open it from the bar or with a keyboard shortcut, also while a remote desktop grabs the keyboard
+- Right-click the icon to lock; auto-lock after inactivity
+- Secrets never reach the shell UI and never show up in the process list
 
 ## Requirements
 
-- Bitwarden: `bw`, logged in once with `bw login`. Unlock with the master password in the popout.
-- 1Password: `op` and the 1Password app with *Settings > Developer > Integrate with
-  1Password CLI* turned on. Unlocking happens in the app's own prompt; "lock" in the
-  widget only hides the list, the app keeps its own lock state.
-- `wtype` (default) or `ydotool` with a running `ydotoold`
-- `jq`
+- `jq` and `notify-send` (libnotify)
+- A typing tool: `wtype` (default, works with any keyboard layout) or `ydotool` with a running `ydotoold`
+- Bitwarden: the Bitwarden CLI `bw`
+- 1Password: the 1Password app and its CLI `op`
 
-## Security
+On Arch Linux:
 
-The widget never sees passwords. `scripts/vault-helper` lists only id, name,
-username and URL; when typing, it pipes the secret from `bw` / `op` straight
-into the typing tool via stdin, so it is never a command-line argument.
-Bitwarden's session key is kept in `$XDG_RUNTIME_DIR/bw-type.session`
-(mode 600, removed at logout) and shared with the `bw-type` command-line script.
+```bash
+sudo pacman -S jq libnotify wtype bitwarden-cli
+yay -S 1password 1password-cli   # only for 1Password
+```
+
+You only need the CLI of the password manager you use; the other one can be
+turned off in the settings.
+
+## Installation
+
+1. Clone the plugin into the DMS plugin folder. The folder name must be the plugin id `bitwardenType`:
+
+   ```bash
+   git clone https://github.com/frcarlo/dms-password-type ~/.config/DankMaterialShell/plugins/bitwardenType
+   ```
+
+2. Set up the password manager(s):
+
+   - **Bitwarden:** log the CLI in once. If you use a self-hosted server, point the CLI to it first.
+
+     ```bash
+     bw config server https://vault.example.com   # self-hosted only
+     bw login
+     ```
+
+     Unlocking happens later in the widget with your master password.
+
+   - **1Password:** in the 1Password app, open Settings → Developer and turn on
+     **Integrate with 1Password CLI**. The app then handles unlocking (password,
+     fingerprint or system authentication); no `op signin` is needed.
+
+3. Enable the plugin in DMS settings → Plugins and add the widget to your bar.
+
+4. Optional: a keyboard shortcut that opens the popout.
+
+   niri (`~/.config/niri/config.kdl`, inside the existing `binds` block):
+
+   ```kdl
+   Mod+Alt+P allow-inhibiting=false hotkey-overlay-title="Password Type" { spawn "dms" "ipc" "call" "widget" "toggle" "bitwardenType"; }
+   ```
+
+   `allow-inhibiting=false` is needed so the shortcut still works while a remote
+   desktop client has grabbed the keyboard.
+
+   Hyprland:
+
+   ```ini
+   bind = SUPER ALT, P, exec, dms ipc call widget toggle bitwardenType
+   ```
+
+Check that the CLIs are reachable:
+
+```bash
+~/.config/DankMaterialShell/plugins/bitwardenType/scripts/vault-helper bw status
+~/.config/DankMaterialShell/plugins/bitwardenType/scripts/vault-helper op status
+```
+
+`bw` prints `locked` or `unlocked` once you are logged in, `unauthenticated` before
+`bw login`. `op` prints `locked` when the app integration is on and
+`unauthenticated` when it is off. Either prints `missing` if its CLI is not installed.
+
+## Usage
+
+1. Click into the field on the remote desktop (or any window) that should receive the text.
+2. Open the widget (click or shortcut), unlock if needed, search, click a login.
+3. The popout closes and the password is typed after a short wait.
+
+The buttons on each row type the username, username + Tab + password, the 2FA
+code, or the password. 1Password does not say in its item list which logins
+have a 2FA code, so the button is shown for all 1Password logins.
+
+If characters go missing, raise *Delay between keys*. If wrong characters arrive
+(e.g. y/z swapped), the remote desktop client translates keys differently; try
+the other typing tool.
+
+## Settings
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| Bitwarden | on | Show logins from Bitwarden |
+| 1Password | on | Show logins from 1Password |
+| Typing tool | wtype | `wtype` works with any layout; `ydotool` assumes a US layout |
+| Delay between keys | 15 ms | Raise it if characters go missing in the remote session |
+| Wait before typing | 0.8 s | Time for the focus to return to the target window |
+| Press Enter after typing | off | Sends the login form right away |
+| Auto-lock | 60 min | Locks after this long without use; 0 turns it off |
+
+## How it works
+
+All password manager access goes through `scripts/vault-helper`. The widget only
+receives id, name, username and URL of each login. When typing, the helper pipes
+the secret from `bw get` / `op item get` straight into `wtype` / `ydotool` via
+stdin, so it is never a command-line argument.
+
+Bitwarden's session key is kept in `$XDG_RUNTIME_DIR/bw-type.session` (mode 600,
+removed at logout); locking deletes it. 1Password keeps its own lock state in the
+app: locking in the widget only hides the list. Because every `op` command opens
+the app's unlock prompt when the app is locked, 1Password is only queried when
+you open the popout, never at login.
+
+## License
+
+MIT
