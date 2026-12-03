@@ -23,6 +23,12 @@
   "Auto-lock": {
     "Auto-lock": "Automatisch sperren"
   },
+  "Automatic": {
+    "Automatic": "Automatisch"
+  },
+  "Automatic uses ydotool in remote desktops and VMs (FreeRDP, Remmina, virt-viewer, …) and wtype everywhere else. wtype alone sends garbage like \"1234567890-=qwer\" to remote desktops.": {
+    "Automatic uses ydotool in remote desktops and VMs (FreeRDP, Remmina, virt-viewer, …) and wtype everywhere else. wtype alone sends garbage like \"1234567890-=qwer\" to remote desktops.": "Automatisch nimmt ydotool in Remote-Desktops und VMs (FreeRDP, Remmina, virt-viewer, …) und sonst wtype. wtype allein schickt Remote-Desktops Zeichensalat wie \"1234567890-=qwer\"."
+  },
   "Bitwarden master password": {
     "Bitwarden master password": "Bitwarden-Master-Passwort"
   },
@@ -40,6 +46,18 @@
   },
   "Delay between keys": {
     "Delay between keys": "Pause zwischen Tasten"
+  },
+  "English (US)": {
+    "English (US)": "Englisch (US)"
+  },
+  "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": {
+    "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": "Für ydotool: das Layout der Remote-Sitzung oder VM, damit z.B. y/z und Sonderzeichen stimmen."
+  },
+  "German": {
+    "German": "Deutsch"
+  },
+  "Keyboard layout of the target": {
+    "Keyboard layout of the target": "Tastaturlayout des Ziels"
   },
   "Lock": {
     "Lock": "Sperren"
@@ -64,9 +82,6 @@
   },
   "No password manager enabled": {
     "No password manager enabled": "Kein Passwort-Manager aktiviert"
-  },
-  "off": {
-    "off": "aus"
   },
   "Password Type": {
     "Password Type": "Password Type"
@@ -134,8 +149,8 @@
   "Wrong master password.": {
     "Wrong master password.": "Falsches Master-Passwort."
   },
-  "wtype works with any keyboard layout. Switch to ydotool only if characters come out wrong; it assumes a US layout.": {
-    "wtype works with any keyboard layout. Switch to ydotool only if characters come out wrong; it assumes a US layout.": "wtype funktioniert mit jedem Tastaturlayout. Nur auf ydotool wechseln, wenn falsche Zeichen ankommen; es geht von US-Layout aus."
+  "off": {
+    "off": "aus"
   },
   "↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA": {
     "↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA": "↑↓ auswählen · Enter Passwort · Shift+Enter Benutzername, Tab, Passwort · Strg+Enter Benutzername · Alt+Enter 2FA"

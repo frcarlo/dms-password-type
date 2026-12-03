@@ -46,12 +46,24 @@ PluginSettings {
     SelectionSetting {
         settingKey: "backend"
         label: root.tr("Typing tool")
-        description: root.tr("wtype works with any keyboard layout. Switch to ydotool only if characters come out wrong; it assumes a US layout.")
+        description: root.tr("Automatic uses ydotool in remote desktops and VMs (FreeRDP, Remmina, virt-viewer, …) and wtype everywhere else. wtype alone sends garbage like \"1234567890-=qwer\" to remote desktops.")
         options: [
+            { label: root.tr("Automatic"), value: "auto" },
             { label: "wtype", value: "wtype" },
             { label: "ydotool", value: "ydotool" }
         ]
-        defaultValue: "wtype"
+        defaultValue: "auto"
+    }
+
+    SelectionSetting {
+        settingKey: "targetLayout"
+        label: root.tr("Keyboard layout of the target")
+        description: root.tr("For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.")
+        options: [
+            { label: root.tr("German"), value: "de" },
+            { label: root.tr("English (US)"), value: "us" }
+        ]
+        defaultValue: "de"
     }
 
     // The slider shows its value only while dragging, so the label carries it.

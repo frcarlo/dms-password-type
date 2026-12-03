@@ -8,8 +8,10 @@
 #   vault-helper PROVIDER unlock       bw: master password in $VH_MP
 #                                      op: asks the 1Password app (app integration)
 #   vault-helper PROVIDER list         JSON: [{id,name,user,uri,totp,fav}], no secrets
-#   vault-helper PROVIDER type ID FIELD BACKEND KEYDELAY_MS WAIT_MS ENTER
+#   vault-helper PROVIDER type ID FIELD BACKEND KEYDELAY_MS WAIT_MS ENTER LAYOUT
 #                                      FIELD: password | username | totp | login
+#                                      BACKEND: auto | wtype | ydotool
+#                                      LAYOUT (ydotool only): keyboard layout of the target, de | us
 #   vault-helper PROVIDER favorite ID true|false
 #   vault-helper PROVIDER lock | sync
 #
@@ -21,6 +23,7 @@
 # the app then handles unlocking and keeps the authorization itself.
 set -uo pipefail
 
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BW_SESSION_FILE="${XDG_RUNTIME_DIR:-/tmp}/bw-type.session"
 # Never prompt: a locked bw would ask for the master password and still exit 0.
 export BW_NOINTERACTION=true
@@ -57,8 +60,8 @@ bw_list() {
         } ]'
 }
 
-bw_get() { # FIELD ID -> value on stdout
-    bw get "$1" "$2" 2>/dev/null
+bw_get() { # FIELD ID -> value on stdout, CLI errors on stderr
+    bw get "$1" "$2"
 }
 
 bw_favorite() { # ID true|false
@@ -101,11 +104,12 @@ op_list() {
         } ]'
 }
 
-op_get() { # FIELD ID -> value on stdout
+op_get() { # FIELD ID -> value on stdout, CLI errors on stderr
+    # timeout: op may wait for the app's unlock prompt.
     case "$1" in
-        password) op item get "$2" --fields label=password --reveal 2>/dev/null ;;
-        username) op item get "$2" --fields label=username 2>/dev/null ;;
-        totp)     op item get "$2" --otp 2>/dev/null ;;
+        password) timeout 120 op item get "$2" --fields label=password --reveal </dev/null ;;
+        username) timeout 120 op item get "$2" --fields label=username </dev/null ;;
+        totp)     timeout 120 op item get "$2" --otp </dev/null ;;
     esac
 }
 
@@ -114,10 +118,31 @@ op_lock()     { op signout >/dev/null 2>&1; true; }
 op_sync()     { true; } # op always reads from the server
 
 # --- Typing -------------------------------------------------------------------
+# Remote desktop and VM clients forward raw keycodes, which breaks wtype.
+REMOTE_APPS='freerdp|remmina|rdesktop|vncviewer|tigervnc|krdc|virt-viewer|remote-viewer|virt-manager|qemu|gnome-boxes|vmware|virtualbox|looking-glass|moonlight'
+
+focused_app() {
+    if command -v niri >/dev/null && [[ -n "${NIRI_SOCKET:-}" ]]; then
+        niri msg -j focused-window 2>/dev/null | jq -r '.app_id // ""'
+    elif command -v hyprctl >/dev/null && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+        hyprctl -j activewindow 2>/dev/null | jq -r '.class // ""'
+    fi
+}
+
+resolve_backend() { # auto -> ydotool in remote/VM windows, otherwise wtype
+    [[ "$BACKEND" == auto ]] || return 0
+    if [[ "$(focused_app)" =~ $REMOTE_APPS ]] && command -v ydotool >/dev/null; then
+        BACKEND=ydotool
+    else
+        BACKEND=wtype
+    fi
+}
+
 type_stdin() {
     case "$BACKEND" in
         wtype)   wtype -d "$KEYDELAY" - ;;
-        ydotool) ydotool type -d "$KEYDELAY" -f - ;;
+        # Real key presses for the target layout, see scripts/keytype.
+        ydotool) python3 -I "$HERE/keytype" "$LAYOUT" "$KEYDELAY" ;;
         *) return 1 ;;
     esac
 }
@@ -132,10 +157,19 @@ press_key() { # Tab | Return
 }
 
 type_field() { # field -> keystrokes, the secret is never a command-line argument
-    local value
-    value="$("${P}_get" "$1" "$ID")"
-    [[ $? -eq 0 && -n "$value" ]] || notify_fail "Field \"$1\" is not available (vault locked?)."
-    printf '%s' "$value" | type_stdin || notify_fail "Typing with $BACKEND failed."
+    local value rc errf cli_err
+    errf="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/password-type.XXXXXX")"
+    value="$("${P}_get" "$1" "$ID" 2>"$errf")"; rc=$?
+    cli_err="$(tr -s '\n' ' ' <"$errf" | cut -c1-300)"; rm -f "$errf"
+    if [[ $rc -ne 0 || -z "$value" ]]; then
+        # Only the CLI's error text is logged, never a value.
+        printf '%s %s get %s %s: rc=%s %s\n' "$(date '+%F %T')" "$P" "$1" "$ID" "$rc" "$cli_err" \
+            >>"${XDG_RUNTIME_DIR:-/tmp}/password-type.log"
+        notify_fail "Field \"$1\" is not available ($P, rc=$rc): ${cli_err:-no output}"
+    fi
+    local type_err
+    type_err="$(printf '%s' "$value" | type_stdin 2>&1 >/dev/null)" \
+        || notify_fail "Typing with $BACKEND failed${type_err:+: $type_err}"
     unset value
 }
 
@@ -154,10 +188,12 @@ case "$cmd" in
         echo "$out" ;;
 
     type)
-        [[ $# -eq 6 ]] || fail "usage: type ID FIELD BACKEND KEYDELAY_MS WAIT_MS ENTER"
-        ID="$1" FIELD="$2" BACKEND="$3" KEYDELAY="$4" WAIT_MS="$5" ENTER="$6"
+        [[ $# -eq 7 ]] || fail "usage: type ID FIELD BACKEND KEYDELAY_MS WAIT_MS ENTER LAYOUT"
+        ID="$1" FIELD="$2" BACKEND="$3" KEYDELAY="$4" WAIT_MS="$5" ENTER="$6" LAYOUT="$7"
         # Give the compositor time to hand focus back to the target window.
         sleep "$(awk "BEGIN { print $WAIT_MS / 1000 }")"
+        shopt -s nocasematch
+        resolve_backend
         case "$FIELD" in
             login)
                 type_field username

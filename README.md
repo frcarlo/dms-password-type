@@ -17,7 +17,7 @@ sessions where the clipboard is blocked: the remote side just sees typing.
 ## Requirements
 
 - `jq` and `notify-send` (libnotify)
-- A typing tool: `wtype` (default, works with any keyboard layout) or `ydotool` with a running `ydotoold`
+- A typing tool: `wtype` (default, for local windows) or, for remote desktops and VMs, `ydotool` with a running `ydotoold` and `python3`
 - Bitwarden: the Bitwarden CLI `bw`
 - 1Password: the 1Password app and its CLI `op`
 
@@ -103,9 +103,13 @@ The buttons on each row do the same with the mouse. 1Password does not say in
 its item list which logins have a 2FA code, so the 2FA button is shown for all
 1Password logins.
 
-If characters go missing, raise *Delay between keys*. If wrong characters arrive
-(e.g. y/z swapped), the remote desktop client translates keys differently; try
-the other typing tool.
+If characters go missing, raise *Delay between keys*. If a remote desktop or VM
+receives garbage like `1234567890-=qwer`, it is typing with `wtype`. *Automatic*
+(the default) switches to `ydotool` when the focused window is a known remote
+desktop or VM client (niri and Hyprland); otherwise pick `ydotool` by hand.
+`wtype` invents its own keycodes, which only local apps can read, while RDP and
+VM clients forward raw keycodes. With `ydotool` the plugin presses the real keys
+for the *Keyboard layout of the target* (German or US), see `scripts/keytype`.
 
 ## Settings
 
@@ -113,7 +117,8 @@ the other typing tool.
 | --- | --- | --- |
 | Bitwarden | on | Show logins from Bitwarden |
 | 1Password | on | Show logins from 1Password |
-| Typing tool | wtype | `wtype` works with any layout; `ydotool` assumes a US layout |
+| Typing tool | Automatic | Automatic: `ydotool` in remote desktop / VM windows, `wtype` elsewhere |
+| Keyboard layout of the target | German | Only for `ydotool`: layout of the remote session (German or US) |
 | Delay between keys | 15 ms | Raise it if characters go missing in the remote session |
 | Wait before typing | 0.8 s | Time for the focus to return to the target window |
 | Press Enter after typing | off | Sends the login form right away |
@@ -123,7 +128,7 @@ the other typing tool.
 
 All password manager access goes through `scripts/vault-helper`. The widget only
 receives id, name, username and URL of each login. When typing, the helper pipes
-the secret from `bw get` / `op item get` straight into `wtype` / `ydotool` via
+the secret from `bw get` / `op item get` straight into `wtype` / `scripts/keytype` via
 stdin, so it is never a command-line argument.
 
 Bitwarden's session key is kept in `$XDG_RUNTIME_DIR/bw-type.session` (mode 600,

@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Type text from stdin as real key presses through ydotoold.
+
+    keytype LAYOUT DELAY_MS < text        LAYOUT: de | us
+
+wtype gives every character its own made-up keycode. Local apps read that
+keymap, but remote desktop clients (FreeRDP, Remmina, VMs) forward raw
+keycodes as scancodes, so the remote side sees "1234567890-=qwer...".
+This script instead presses the keys a person would press on the target
+layout, e.g. Shift+7 for "/" on German, and sends them to ydotoold's socket.
+The text is read from stdin and never appears on a command line.
+"""
+import os
+import socket
+import struct
+import sys
+import time
+
+SHIFT, ALTGR = 42, 100  # KEY_LEFTSHIFT, KEY_RIGHTALT
+SPACE = 57
+
+# char -> (keycode, modifier keycodes, dead key)
+def _layout(rows):
+    table = {"\n": (28, (), False), "\t": (15, (), False), " ": (SPACE, (), False)}
+    for code, plain, shift, altgr in rows:
+        for chars, mods in ((plain, ()), (shift, (SHIFT,)), (altgr, (ALTGR,))):
+            if chars:
+                dead = chars.startswith("dead:")
+                table[chars[5:] if dead else chars] = (code, mods, dead)
+    return table
+
+_LETTERS = {16: "q", 17: "w", 18: "e", 19: "r", 20: "t", 22: "u", 23: "i", 24: "o", 25: "p",
+            30: "a", 31: "s", 32: "d", 33: "f", 34: "g", 35: "h", 36: "j", 37: "k", 38: "l",
+            45: "x", 46: "c", 47: "v", 48: "b", 49: "n", 50: "m"}
+
+LAYOUTS = {
+    "us": _layout(
+        [(c, l, l.upper(), None) for c, l in _LETTERS.items()]
+        + [(21, "y", "Y", None), (44, "z", "Z", None)]
+        + [(2 + i, d, s, None) for i, (d, s) in enumerate(zip("1234567890", "!@#$%^&*()"))]
+        + [(41, "`", "~", None), (12, "-", "_", None), (13, "=", "+", None),
+           (26, "[", "{", None), (27, "]", "}", None), (43, "\\", "|", None),
+           (39, ";", ":", None), (40, "'", '"', None),
+           (51, ",", "<", None), (52, ".", ">", None), (53, "/", "?", None)]),
+    "de": _layout(
+        [(c, l, l.upper(), None) for c, l in _LETTERS.items()]
+        + [(44, "y", "Y", None), (21, "z", "Z", None)]
+        + [(2 + i, d, s, a) for i, (d, s, a) in enumerate(zip(
+            "1234567890", '!"§$%&/()=', [None, "²", "³", None, None, None, "{", "[", "]", "}"]))]
+        + [(16, "q", "Q", "@"), (18, "e", "E", "€"), (50, "m", "M", "µ"),
+           (41, "dead:^", "°", None), (12, "ß", "?", "\\"), (13, "dead:´", "dead:`", None),
+           (26, "ü", "Ü", None), (27, "+", "*", "~"), (39, "ö", "Ö", None),
+           (40, "ä", "Ä", None), (43, "#", "'", None), (86, "<", ">", "|"),
+           (51, ",", ";", None), (52, ".", ":", None), (53, "-", "_", None)]),
+}
+
+EV_SYN, EV_KEY = 0, 1
+
+
+def main():
+    if len(sys.argv) != 3 or sys.argv[1] not in LAYOUTS:
+        sys.exit("usage: keytype de|us DELAY_MS < text")
+    table = LAYOUTS[sys.argv[1]]
+    delay = max(0, int(sys.argv[2])) / 1000
+
+    text = sys.stdin.read()
+    # Check everything first: a half-typed password is worse than none.
+    # The error names the position only, never the character.
+    for i, ch in enumerate(text):
+        if ch not in table:
+            sys.exit(f"Character {i + 1} does not exist on the {sys.argv[1]} layout.")
+
+    path = os.environ.get("YDOTOOL_SOCKET") or next(
+        (p for p in (os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), ".ydotool_socket"),
+                     "/tmp/.ydotool_socket") if os.path.exists(p)), None)
+    if not path:
+        sys.exit("ydotoold is not running (no socket found).")
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    try:
+        sock.connect(path)
+    except OSError as e:
+        sys.exit(f"Cannot reach ydotoold at {path}: {e.strerror}")
+
+    def emit(code, value):
+        sock.send(struct.pack("llHHi", 0, 0, EV_KEY, code, value))
+        sock.send(struct.pack("llHHi", 0, 0, EV_SYN, 0, 0))
+
+    def tap(code, mods=()):
+        for m in mods:
+            emit(m, 1)
+        emit(code, 1)
+        time.sleep(delay / 2)
+        emit(code, 0)
+        for m in reversed(mods):
+            emit(m, 0)
+        time.sleep(delay)
+
+    for ch in text:
+        code, mods, dead = table[ch]
+        tap(code, mods)
+        if dead:  # dead key + space gives the character itself
+            tap(SPACE)
+    del text
+
+
+if __name__ == "__main__":
+    main()

@@ -19,7 +19,8 @@ PluginComponent {
     // --- Settings -------------------------------------------------------------
     readonly property bool bwEnabled: pluginData.enableBitwarden ?? true
     readonly property bool opEnabled: pluginData.enableOnePassword ?? true
-    readonly property string backend: pluginData.backend ?? "wtype"
+    readonly property string backend: pluginData.backend ?? "auto"
+    readonly property string targetLayout: pluginData.targetLayout ?? "de"
     readonly property int keyDelay: pluginData.keyDelay ?? 15
     readonly property int typeDelay: pluginData.typeDelay ?? 800
     readonly property bool pressEnter: pluginData.pressEnter ?? false
@@ -218,7 +219,7 @@ PluginComponent {
         if (closeFn)
             closeFn();
         Quickshell.execDetached(["bash", helper, item.src, "type", item.id, field, backend,
-                                 String(keyDelay), String(typeDelay), String(pressEnter)]);
+                                 String(keyDelay), String(typeDelay), String(pressEnter), targetLayout]);
         touch();
     }
 
@@ -333,12 +334,34 @@ PluginComponent {
                     passwordField.forceActiveFocus();
             }
 
+            // DMS hands focus to its popout container with Qt.callLater after
+            // "opened", and the surface only gets the keyboard a moment later
+            // (noticeable when opened by shortcut). So keep focusing the field
+            // for a short while until it really has the focus.
+            Timer {
+                id: refocus
+                property int tries: 0
+                interval: 50
+                repeat: true
+                onTriggered: {
+                    const field = root.anyUnlocked ? searchField
+                                : (root.bwEnabled && root.pstate.bw === "locked") ? passwordField : null;
+                    if (!field || !popout.parentPopout?.shouldBeVisible || field.inputFocused || ++tries > 20) {
+                        stop();
+                        return;
+                    }
+                    popout.focusField();
+                }
+            }
+
             Connections {
                 target: popout.parentPopout
                 function onOpened() {
                     root.errorText = "";
                     root.refreshStatus(true);
                     popout.focusField();
+                    refocus.tries = 0;
+                    refocus.restart();
                 }
             }
 
