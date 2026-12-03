@@ -83,8 +83,8 @@
   "Remove from favorites": {
     "Remove from favorites": "Aus Favoriten entfernen"
   },
-  "Search… (Enter types the first password)": {
-    "Search… (Enter types the first password)": "Suchen… (Enter tippt das erste Passwort)"
+  "Search…": {
+    "Search…": "Suchen…"
   },
   "Sends the login form right away.": {
     "Sends the login form right away.": "Schickt das Anmeldeformular direkt ab."
@@ -136,5 +136,8 @@
   },
   "wtype works with any keyboard layout. Switch to ydotool only if characters come out wrong; it assumes a US layout.": {
     "wtype works with any keyboard layout. Switch to ydotool only if characters come out wrong; it assumes a US layout.": "wtype funktioniert mit jedem Tastaturlayout. Nur auf ydotool wechseln, wenn falsche Zeichen ankommen; es geht von US-Layout aus."
+  },
+  "↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA": {
+    "↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA": "↑↓ auswählen · Enter Passwort · Shift+Enter Benutzername, Tab, Passwort · Strg+Enter Benutzername · Alt+Enter 2FA"
   }
 }

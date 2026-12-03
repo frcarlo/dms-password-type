@@ -270,6 +270,62 @@ PluginComponent {
 
             implicitHeight: content.implicitHeight
 
+            // Keyboard selection in the list; reset to the top whenever the list changes.
+            property int selected: 0
+
+            function select(i) {
+                const n = root.filtered.length;
+                if (n === 0)
+                    return;
+                selected = Math.max(0, Math.min(n - 1, i));
+                list.positionViewAtIndex(selected, ListView.Contain);
+            }
+
+            // Enter: password · Shift: username, Tab, password · Ctrl: username · Alt: 2FA code
+            function typeSelected(modifiers) {
+                const field = (modifiers & Qt.ShiftModifier) ? "login"
+                            : (modifiers & Qt.ControlModifier) ? "username"
+                            : (modifiers & Qt.AltModifier) ? "totp"
+                            : "password";
+                root.typeItem(root.filtered[selected], field, popout.closePopout);
+            }
+
+            Connections {
+                target: root
+                function onFilteredChanged() {
+                    popout.selected = 0;
+                    list.positionViewAtBeginning();
+                }
+            }
+
+            // Receives the keys the search field forwards (keyForwardTargets).
+            Item {
+                id: listKeys
+                Keys.onPressed: event => {
+                    switch (event.key) {
+                    case Qt.Key_Down:
+                        popout.select(popout.selected + 1);
+                        break;
+                    case Qt.Key_Up:
+                        popout.select(popout.selected - 1);
+                        break;
+                    case Qt.Key_PageDown:
+                        popout.select(popout.selected + 5);
+                        break;
+                    case Qt.Key_PageUp:
+                        popout.select(popout.selected - 5);
+                        break;
+                    case Qt.Key_Return:
+                    case Qt.Key_Enter:
+                        popout.typeSelected(event.modifiers);
+                        break;
+                    default:
+                        return; // everything else goes on to the search field
+                    }
+                    event.accepted = true;
+                }
+            }
+
             function focusField() {
                 if (root.anyUnlocked)
                     searchField.forceActiveFocus();
@@ -462,11 +518,12 @@ PluginComponent {
                     width: parent.width
                     leftIconName: "search"
                     showClearButton: true
-                    placeholderText: root.tr("Search… (Enter types the first password)")
+                    placeholderText: root.tr("Search…")
                     text: root.query
                     onTextEdited: root.query = text
                     onCleared: root.query = ""
-                    onAccepted: root.typeItem(root.filtered[0], "password", popout.closePopout)
+                    // Arrows and Enter go to the list, see listKeys
+                    keyForwardTargets: [listKeys]
                 }
 
                 ListView {
@@ -487,8 +544,10 @@ PluginComponent {
                         width: list.width
                         height: 52
                         radius: Theme.cornerRadius
-                        color: rowArea.containsMouse ? Theme.surfaceContainerHigh
-                               : index === 0 && root.query !== "" ? Theme.surfaceContainer
+                        readonly property bool isSelected: index === popout.selected
+
+                        color: isSelected ? Theme.primaryHover
+                               : rowArea.containsMouse ? Theme.surfaceContainerHigh
                                : "transparent"
 
                         MouseArea {
@@ -548,6 +607,8 @@ PluginComponent {
                                     width: parent.width - (tag.visible ? tag.width + parent.spacing : 0)
                                     text: row.modelData.name
                                     elide: Text.ElideRight
+                                    wrapMode: Text.NoWrap
+                                    maximumLineCount: 1
                                     font.pixelSize: Theme.fontSizeMedium
                                     color: Theme.surfaceText
                                     anchors.verticalCenter: parent.verticalCenter
@@ -558,6 +619,8 @@ PluginComponent {
                                 visible: text !== ""
                                 text: row.modelData.user
                                 elide: Text.ElideRight
+                                wrapMode: Text.NoWrap
+                                maximumLineCount: 1
                                 font.pixelSize: Theme.fontSizeSmall
                                 color: Theme.surfaceVariantText
                             }
@@ -573,25 +636,25 @@ PluginComponent {
                             DankActionButton {
                                 visible: row.modelData.user !== ""
                                 iconName: "person"
-                                tooltipText: root.tr("Type username")
+                                tooltipText: root.tr("Type username") + " (Ctrl+Enter)"
                                 onClicked: root.typeItem(row.modelData, "username", popout.closePopout)
                             }
                             DankActionButton {
                                 visible: row.modelData.user !== ""
                                 iconName: "login"
-                                tooltipText: root.tr("Type username, Tab, password")
+                                tooltipText: root.tr("Type username, Tab, password") + " (Shift+Enter)"
                                 onClicked: root.typeItem(row.modelData, "login", popout.closePopout)
                             }
                             // totp: true / false for Bitwarden, null (unknown) for 1Password
                             DankActionButton {
                                 visible: row.modelData.totp !== false
                                 iconName: "pin"
-                                tooltipText: root.tr("Type 2FA code")
+                                tooltipText: root.tr("Type 2FA code") + " (Alt+Enter)"
                                 onClicked: root.typeItem(row.modelData, "totp", popout.closePopout)
                             }
                             DankActionButton {
                                 iconName: "keyboard"
-                                tooltipText: root.tr("Type password")
+                                tooltipText: root.tr("Type password") + " (Enter)"
                                 onClicked: root.typeItem(row.modelData, "password", popout.closePopout)
                             }
                         }
@@ -603,6 +666,16 @@ PluginComponent {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: root.tr("No matching login")
+                    color: Theme.surfaceVariantText
+                }
+
+                StyledText {
+                    visible: root.anyUnlocked && root.filtered.length > 0
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: root.tr("↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA")
+                    font.pixelSize: Theme.fontSizeSmall - 1
                     color: Theme.surfaceVariantText
                 }
             }

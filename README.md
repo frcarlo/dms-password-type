@@ -7,7 +7,7 @@ sessions where the clipboard is blocked: the remote side just sees typing.
 ## Features
 
 - One list for Bitwarden and 1Password, tagged BW / 1P when both are unlocked
-- Search; Enter types the password of the first match
+- Search and pick with the keyboard: arrow keys select, Enter types
 - Per login: type password, username, username + Tab + password, or the 2FA code
 - Favorites first; the star toggles the manager's own favorite flag, so it syncs to its other apps
 - Open it from the bar or with a keyboard shortcut, also while a remote desktop grabs the keyboard
@@ -90,9 +90,18 @@ Check that the CLIs are reachable:
 2. Open the widget (click or shortcut), unlock if needed, search, click a login.
 3. The popout closes and the password is typed after a short wait.
 
-The buttons on each row type the username, username + Tab + password, the 2FA
-code, or the password. 1Password does not say in its item list which logins
-have a 2FA code, so the button is shown for all 1Password logins.
+Keyboard: type to search, ↑/↓ (or Page Up/Down) to select, then
+
+| Key | Types |
+| --- | --- |
+| Enter | Password |
+| Shift+Enter | Username, Tab, password |
+| Ctrl+Enter | Username |
+| Alt+Enter | 2FA code |
+
+The buttons on each row do the same with the mouse. 1Password does not say in
+its item list which logins have a 2FA code, so the 2FA button is shown for all
+1Password logins.
 
 If characters go missing, raise *Delay between keys*. If wrong characters arrive
 (e.g. y/z swapped), the remote desktop client translates keys differently; try
