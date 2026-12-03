@@ -1,0 +1,158 @@
+{
+  "%1 favorites": {
+    "%1 favorites": "%1 favorieten"
+  },
+  "%1 logins": {
+    "%1 logins": "%1 logins"
+  },
+  "1Password is locked.": {
+    "1Password is locked.": "1Password is vergrendeld."
+  },
+  "1Password was not unlocked.": {
+    "1Password was not unlocked.": "1Password is niet ontgrendeld."
+  },
+  "1Password: the CLI (op) is not installed.": {
+    "1Password: the CLI (op) is not installed.": "1Password: de CLI (op) is niet geïnstalleerd."
+  },
+  "1Password: turn on \"Integrate with 1Password CLI\" in the app under Settings > Developer.": {
+    "1Password: turn on \"Integrate with 1Password CLI\" in the app under Settings > Developer.": "1Password: zet in de app onder Instellingen > Ontwikkelaar \"Integrate with 1Password CLI\" aan."
+  },
+  "Add to favorites": {
+    "Add to favorites": "Aan favorieten toevoegen"
+  },
+  "Auto-lock": {
+    "Auto-lock": "Automatisch vergrendelen"
+  },
+  "Automatic": {
+    "Automatic": "Automatisch"
+  },
+  "Automatic uses ydotool in remote desktops and VMs (FreeRDP, Remmina, virt-viewer, …) and wtype everywhere else. wtype alone sends garbage like \"1234567890-=qwer\" to remote desktops.": {
+    "Automatic uses ydotool in remote desktops and VMs (FreeRDP, Remmina, virt-viewer, …) and wtype everywhere else. wtype alone sends garbage like \"1234567890-=qwer\" to remote desktops.": "Automatisch gebruikt ydotool in remote desktops en VM's (FreeRDP, Remmina, virt-viewer, …) en verder overal wtype. Met alleen wtype krijgen remote desktops onzin als \"1234567890-=qwer\"."
+  },
+  "Bitwarden master password": {
+    "Bitwarden master password": "Bitwarden-hoofdwachtwoord"
+  },
+  "Bitwarden: the CLI (bw) is not installed.": {
+    "Bitwarden: the CLI (bw) is not installed.": "Bitwarden: de CLI (bw) is niet geïnstalleerd."
+  },
+  "Bitwarden: the CLI is not logged in. Run \"bw login\" once in a terminal.": {
+    "Bitwarden: the CLI is not logged in. Run \"bw login\" once in a terminal.": "Bitwarden: de CLI is niet ingelogd. Voer één keer \"bw login\" uit in een terminal."
+  },
+  "Could not read the vault.": {
+    "Could not read the vault.": "Kluis kon niet worden gelezen."
+  },
+  "Could not save the favorite.": {
+    "Could not save the favorite.": "Favoriet kon niet worden opgeslagen."
+  },
+  "Delay between keys": {
+    "Delay between keys": "Pauze tussen toetsen"
+  },
+  "English (US)": {
+    "English (US)": "Engels (VS)"
+  },
+  "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": {
+    "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": "Voor ydotool: de indeling die de remote sessie of VM gebruikt, zodat bijv. y/z en speciale tekens goed aankomen."
+  },
+  "German": {
+    "German": "Duits"
+  },
+  "Keyboard layout of the target": {
+    "Keyboard layout of the target": "Toetsenbordindeling van het doel"
+  },
+  "Lock": {
+    "Lock": "Vergrendelen"
+  },
+  "Locked": {
+    "Locked": "Vergrendeld"
+  },
+  "Locks after this long without use. 1Password follows the lock state of its app.": {
+    "Locks after this long without use. 1Password follows the lock state of its app.": "Vergrendelt na zo lang zonder gebruik. 1Password volgt de vergrendelstatus van de eigen app."
+  },
+  "Needs the CLI (bw), logged in once with \"bw login\". Unlock with the master password in the popout.": {
+    "Needs the CLI (bw), logged in once with \"bw login\". Unlock with the master password in the popout.": "Vereist de CLI (bw), één keer ingelogd met \"bw login\". Ontgrendelen gaat met het hoofdwachtwoord in de popout."
+  },
+  "Needs the CLI (op) and, in the 1Password app, Settings > Developer > \"Integrate with 1Password CLI\". Unlocking happens in the app.": {
+    "Needs the CLI (op) and, in the 1Password app, Settings > Developer > \"Integrate with 1Password CLI\". Unlocking happens in the app.": "Vereist de CLI (op) en in de 1Password-app Instellingen > Ontwikkelaar > \"Integrate with 1Password CLI\". Ontgrendelen gebeurt in de app."
+  },
+  "No master password.": {
+    "No master password.": "Geen hoofdwachtwoord."
+  },
+  "No matching login": {
+    "No matching login": "Geen passende login"
+  },
+  "No password manager enabled": {
+    "No password manager enabled": "Geen wachtwoordmanager ingeschakeld"
+  },
+  "Password Type": {
+    "Password Type": "Password Type"
+  },
+  "Passwords": {
+    "Passwords": "Wachtwoorden"
+  },
+  "Press Enter after typing": {
+    "Press Enter after typing": "Na het typen op Enter drukken"
+  },
+  "Raise it if characters go missing in the remote session.": {
+    "Raise it if characters go missing in the remote session.": "Verhoog dit als er tekens wegvallen in de remote sessie."
+  },
+  "Remove from favorites": {
+    "Remove from favorites": "Uit favorieten verwijderen"
+  },
+  "Search…": {
+    "Search…": "Zoeken…"
+  },
+  "Sends the login form right away.": {
+    "Sends the login form right away.": "Verstuurt het inlogformulier meteen."
+  },
+  "Sync failed.": {
+    "Sync failed.": "Synchroniseren mislukt."
+  },
+  "Sync vault": {
+    "Sync vault": "Kluis synchroniseren"
+  },
+  "Time for the focus to return to the target window after the popout closes.": {
+    "Time for the focus to return to the target window after the popout closes.": "Tijd tot de focus na het sluiten van de popout terug is in het doelvenster."
+  },
+  "Type 2FA code": {
+    "Type 2FA code": "2FA-code typen"
+  },
+  "Type password": {
+    "Type password": "Wachtwoord typen"
+  },
+  "Type username": {
+    "Type username": "Gebruikersnaam typen"
+  },
+  "Type username, Tab, password": {
+    "Type username, Tab, password": "Gebruikersnaam, Tab, wachtwoord typen"
+  },
+  "Types logins as keystrokes into the window you came from, e.g. a remote desktop without clipboard.": {
+    "Types logins as keystrokes into the window you came from, e.g. a remote desktop without clipboard.": "Typt logins als toetsaanslagen in het venster waar je vandaan kwam, bijv. een remote desktop zonder klembord."
+  },
+  "Typing tool": {
+    "Typing tool": "Typprogramma"
+  },
+  "Unlock 1Password": {
+    "Unlock 1Password": "1Password ontgrendelen"
+  },
+  "Unlock Bitwarden": {
+    "Unlock Bitwarden": "Bitwarden ontgrendelen"
+  },
+  "Wait before typing": {
+    "Wait before typing": "Wachttijd voor het typen"
+  },
+  "Waiting for the 1Password app…": {
+    "Waiting for the 1Password app…": "Wachten op de 1Password-app…"
+  },
+  "Working…": {
+    "Working…": "Bezig…"
+  },
+  "Wrong master password.": {
+    "Wrong master password.": "Onjuist hoofdwachtwoord."
+  },
+  "off": {
+    "off": "uit"
+  },
+  "↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA": {
+    "↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA": "↑↓ selecteren · Enter wachtwoord · Shift+Enter gebruikersnaam, Tab, wachtwoord · Ctrl+Enter gebruikersnaam · Alt+Enter 2FA"
+  }
+}
