@@ -7,11 +7,17 @@
 #   vault-helper PROVIDER status       -> locked | unlocked | unauthenticated | missing
 #   vault-helper PROVIDER unlock       bw: master password in $VH_MP
 #                                      op: asks the 1Password app (app integration)
-#   vault-helper PROVIDER list         JSON: [{id,name,user,uri,totp,fav}], no secrets
+#   vault-helper PROVIDER list         JSON: [{id,name,user,uri,totp,fav,fields}], no secrets
+#                                      fields: names of the item's extra fields (bw), null for op
+#   vault-helper PROVIDER fields ID    JSON: ["E-Mail", ...], names of the item's fields, no values
 #   vault-helper PROVIDER type ID FIELD BACKEND KEYDELAY_MS WAIT_MS ENTER LAYOUT
-#                                      FIELD: password | username | totp | login
+#                                      FIELD: password | username | totp | login | logintotp
+#                                             | field:NAME (an extra field, matched by name)
 #                                      BACKEND: auto | wtype | ydotool
 #                                      LAYOUT (ydotool only): keyboard layout of the target, de | us
+#   vault-helper PROVIDER copy ID FIELD CLEAR_S
+#                                      copies FIELD to the clipboard, clears it after CLEAR_S
+#                                      seconds unless it changed meanwhile (0: keep)
 #   vault-helper PROVIDER favorite ID true|false
 #   vault-helper PROVIDER lock | sync
 #
@@ -30,6 +36,10 @@ export BW_NOINTERACTION=true
 [[ -r "$BW_SESSION_FILE" ]] && export BW_SESSION="$(<"$BW_SESSION_FILE")"
 
 fail() { echo "$1" >&2; exit 1; }
+
+# Field names are compared without case, spaces, "-", "_", "." and ":",
+# so "E-Mail", "email" and "e_mail" are the same field.
+JQ_NORM='def norm: ascii_downcase | gsub("[\\s_.:-]"; "");'
 
 notify_fail() {
     notify-send -a "Password Type" -i dialog-error "Password Type" "$1" 2>/dev/null
@@ -56,12 +66,23 @@ bw_list() {
             user: (.login.username // ""),
             uri:  (.login.uris[0].uri // ""),
             totp: (.login.totp != null),
-            fav:  (.favorite == true)
+            fav:  (.favorite == true),
+            fields: [ (.fields // [])[] | select((.value // "") != "") | .name ]
         } ]'
 }
 
+bw_fields() { # ID -> JSON list of extra field names
+    bw get item "$1" 2>/dev/null | jq -c '[ (.fields // [])[] | select((.value // "") != "") | .name ]'
+}
+
 bw_get() { # FIELD ID -> value on stdout, CLI errors on stderr
-    bw get "$1" "$2"
+    case "$1" in
+        field:*)
+            bw get item "$2" | jq -r --arg n "${1#field:}" "$JQ_NORM"'
+                first(.fields[]? | select((.name | norm) == ($n | norm)) | .value // empty | select(. != ""))
+                // ("no field \"\($n)\" in this item" | halt_error(1))' ;;
+        *) bw get "$1" "$2" ;;
+    esac
 }
 
 bw_favorite() { # ID true|false
@@ -100,8 +121,15 @@ op_list() {
             user: (.additional_information // ""),
             uri:  ((.urls // []) | ((map(select(.primary == true))[0] // .[0]) // {}) | .href // ""),
             totp: null,
-            fav:  (.favorite == true)
+            fav:  (.favorite == true),
+            fields: null
         } ]'
+}
+
+op_fields() { # ID -> JSON list of field labels (the item list does not have them)
+    # Without --reveal: only the labels are read, and concealed values stay masked.
+    timeout 120 op item get "$1" --format json </dev/null 2>/dev/null \
+        | jq -c '[ .fields[]? | select((.value // "") != "") | .label | select(. != null and . != "") ] | unique'
 }
 
 op_get() { # FIELD ID -> value on stdout, CLI errors on stderr
@@ -110,7 +138,14 @@ op_get() { # FIELD ID -> value on stdout, CLI errors on stderr
         password) op_field PASSWORD "$2" ;;
         username) op_field USERNAME "$2" ;;
         totp)     timeout 120 op item get "$2" --otp </dev/null ;;
+        field:*)  op_custom "${1#field:}" "$2" ;;
     esac
+}
+
+op_custom() { # NAME ID -> value of the field with that label
+    timeout 120 op item get "$2" --format json --reveal </dev/null | jq -r --arg n "$1" "$JQ_NORM"'
+        first(.fields[]? | select((.label // "" | norm) == ($n | norm)) | .value // empty | select(. != ""))
+        // ("no field \"\($n)\" in this item" | halt_error(1))'
 }
 
 op_field() { # PURPOSE ID -> value of the item's username/password field
@@ -171,21 +206,45 @@ press_key() { # Tab | Return
     esac
 }
 
-type_field() { # field -> keystrokes, the secret is never a command-line argument
-    local value rc errf cli_err
+fetch_field() { # field -> $VALUE, or a notification and exit if it is missing
+    local rc errf cli_err
     errf="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/password-type.XXXXXX")"
-    value="$("${P}_get" "$1" "$ID" 2>"$errf")"; rc=$?
+    VALUE="$("${P}_get" "$1" "$ID" 2>"$errf")"; rc=$?
     cli_err="$(tr -s '\n' ' ' <"$errf" | cut -c1-300)"; rm -f "$errf"
-    if [[ $rc -ne 0 || -z "$value" ]]; then
+    if [[ $rc -ne 0 || -z "$VALUE" ]]; then
         # Only the CLI's error text is logged, never a value.
         printf '%s %s get %s %s: rc=%s %s\n' "$(date '+%F %T')" "$P" "$1" "$ID" "$rc" "$cli_err" \
             >>"${XDG_RUNTIME_DIR:-/tmp}/password-type.log"
-        notify_fail "Field \"$1\" is not available ($P, rc=$rc): ${cli_err:-no output}"
+        notify_fail "Field \"${1#field:}\" is not available ($P, rc=$rc): ${cli_err:-no output}"
     fi
+}
+
+type_field() { # field -> keystrokes, the secret is never a command-line argument
+    fetch_field "$1"
     local type_err
-    type_err="$(printf '%s' "$value" | type_stdin 2>&1 >/dev/null)" \
+    type_err="$(printf '%s' "$VALUE" | type_stdin 2>&1 >/dev/null)" \
         || notify_fail "Typing with $BACKEND failed${type_err:+: $type_err}"
-    unset value
+    unset VALUE
+}
+
+copy_field() { # field clear_seconds -> clipboard, via stdin like typing
+    command -v wl-copy >/dev/null || notify_fail "Copying needs wl-copy (wl-clipboard)."
+    fetch_field "$1"
+    # --sensitive asks clipboard managers not to keep it in their history.
+    # wl-copy stays in the background to serve the clipboard: no pipes to the shell.
+    printf '%s' "$VALUE" | wl-copy --sensitive >/dev/null 2>&1 || notify_fail "Copying failed."
+    local sum note=""
+    sum="$(printf '%s' "$VALUE" | sha256sum)"
+    unset VALUE
+    local name="${1#field:}"
+    case "$1" in password) name=Password ;; username) name=Username ;; totp) name="2FA code" ;; esac
+    if (( $2 > 0 )); then
+        # Clear later, but only if the clipboard still holds this value (compared by hash).
+        setsid -f bash -c 'sleep "$1"; [[ "$(wl-paste -n 2>/dev/null | sha256sum)" == "$2" ]] && wl-copy --clear' \
+            _ "$2" "$sum" </dev/null >/dev/null 2>&1
+        note=" (cleared in $2 s)"
+    fi
+    notify-send -a "Password Type" -i edit-copy -u low -e "Password Type" "$name copied$note" 2>/dev/null
 }
 
 # --- Main ---------------------------------------------------------------------
@@ -202,6 +261,11 @@ case "$cmd" in
         out="$("${P}_list")" && [[ -n "$out" ]] || fail "Could not read the vault."
         echo "$out" ;;
 
+    fields)
+        [[ $# -eq 1 ]] || fail "usage: fields ID"
+        out="$("${P}_fields" "$1")" && [[ -n "$out" ]] || fail "Could not read the login."
+        echo "$out" ;;
+
     type)
         [[ $# -eq 7 ]] || fail "usage: type ID FIELD BACKEND KEYDELAY_MS WAIT_MS ENTER LAYOUT"
         ID="$1" FIELD="$2" BACKEND="$3" KEYDELAY="$4" WAIT_MS="$5" ENTER="$6" LAYOUT="$7"
@@ -210,15 +274,28 @@ case "$cmd" in
         shopt -s nocasematch
         resolve_backend
         case "$FIELD" in
-            login)
+            login|logintotp)
                 type_field username
                 press_key Tab
-                type_field password ;;
-            password|username|totp)
+                type_field password
+                if [[ "$FIELD" == logintotp ]]; then
+                    press_key Tab
+                    type_field totp # fetched last, so the code is as fresh as possible
+                fi ;;
+            password|username|totp|field:?*)
                 type_field "$FIELD" ;;
             *) fail "Unknown field: $FIELD" ;;
         esac
         [[ "$ENTER" == true ]] && press_key Return
+        exit 0 ;;
+
+    copy)
+        [[ $# -eq 3 && "$3" =~ ^[0-9]+$ ]] || fail "usage: copy ID FIELD CLEAR_S"
+        ID="$1"
+        case "$2" in
+            password|username|totp|field:?*) copy_field "$2" "$3" ;;
+            *) fail "Unknown field: $2" ;;
+        esac
         exit 0 ;;
 
     favorite)
@@ -230,5 +307,5 @@ case "$cmd" in
 
     sync) "${P}_sync" || fail "Sync failed." ;;
 
-    *) fail "usage: vault-helper bw|op status|unlock|list|type|favorite|lock|sync" ;;
+    *) fail "usage: vault-helper bw|op status|unlock|list|fields|type|copy|favorite|lock|sync" ;;
 esac

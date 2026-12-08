@@ -17,6 +17,9 @@
   "1Password: turn on \"Integrate with 1Password CLI\" in the app under Settings > Developer.": {
     "1Password: turn on \"Integrate with 1Password CLI\" in the app under Settings > Developer.": "1Password: In der App unter Einstellungen > Entwickler \"Mit 1Password CLI integrieren\" einschalten."
   },
+  "2FA code": {
+    "2FA code": "2FA-Code"
+  },
   "Add to favorites": {
     "Add to favorites": "Zu Favoriten hinzufügen"
   },
@@ -38,17 +41,38 @@
   "Bitwarden: the CLI is not logged in. Run \"bw login\" once in a terminal.": {
     "Bitwarden: the CLI is not logged in. Run \"bw login\" once in a terminal.": "Bitwarden: Die CLI ist nicht angemeldet. Einmalig im Terminal \"bw login\" ausführen."
   },
+  "Clear clipboard after": {
+    "Clear clipboard after": "Zwischenablage leeren nach"
+  },
+  "Comma-separated names of further fields to type or copy per login, e.g. custom fields in Bitwarden or fields in 1Password. Case, spaces and hyphens don't matter (\"E-Mail\" = \"email\").": {
+    "Comma-separated names of further fields to type or copy per login, e.g. custom fields in Bitwarden or fields in 1Password. Case, spaces and hyphens don't matter (\"E-Mail\" = \"email\").": "Kommagetrennte Namen weiterer Felder, die pro Login getippt oder kopiert werden können, z. B. benutzerdefinierte Felder in Bitwarden oder Felder in 1Password. Groß-/Kleinschreibung, Leerzeichen und Bindestriche spielen keine Rolle (\"E-Mail\" = \"email\")."
+  },
+  "Copied values are removed from the clipboard after this long, unless something else was copied in between.": {
+    "Copied values are removed from the clipboard after this long, unless something else was copied in between.": "Kopierte Werte werden nach dieser Zeit aus der Zwischenablage entfernt, außer es wurde inzwischen etwas anderes kopiert."
+  },
+  "Copy %1": {
+    "Copy %1": "%1 kopieren"
+  },
   "Could not read the vault.": {
     "Could not read the vault.": "Tresor konnte nicht gelesen werden."
   },
   "Could not save the favorite.": {
     "Could not save the favorite.": "Favorit konnte nicht gespeichert werden."
   },
+  "Ctrl+1…9 type field · Ctrl+Shift+1…9 copy field": {
+    "Ctrl+1…9 type field · Ctrl+Shift+1…9 copy field": "Strg+1…9 Feld tippen · Strg+Shift+1…9 Feld kopieren"
+  },
   "Delay between keys": {
     "Delay between keys": "Pause zwischen Tasten"
   },
+  "E-Mail, Customer number": {
+    "E-Mail, Customer number": "E-Mail, Kundennummer"
+  },
   "English (US)": {
     "English (US)": "Englisch (US)"
+  },
+  "Extra fields": {
+    "Extra fields": "Zusätzliche Felder"
   },
   "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": {
     "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": "Für ydotool: das Layout der Remote-Sitzung oder VM, damit z.B. y/z und Sonderzeichen stimmen."
@@ -58,6 +82,9 @@
   },
   "Keyboard layout of the target": {
     "Keyboard layout of the target": "Tastaturlayout des Ziels"
+  },
+  "Loading fields…": {
+    "Loading fields…": "Lade Felder…"
   },
   "Lock": {
     "Lock": "Sperren"
@@ -83,6 +110,9 @@
   "No password manager enabled": {
     "No password manager enabled": "Kein Passwort-Manager aktiviert"
   },
+  "Password": {
+    "Password": "Passwort"
+  },
   "Password Type": {
     "Password Type": "Password Type"
   },
@@ -104,14 +134,26 @@
   "Sends the login form right away.": {
     "Sends the login form right away.": "Schickt das Anmeldeformular direkt ab."
   },
+  "Show less": {
+    "Show less": "Weniger anzeigen"
+  },
+  "Show more": {
+    "Show more": "Mehr anzeigen"
+  },
   "Sync failed.": {
     "Sync failed.": "Synchronisieren fehlgeschlagen."
   },
   "Sync vault": {
     "Sync vault": "Tresor synchronisieren"
   },
+  "Tab more · Ctrl+C copy password · Ctrl+B copy username · Ctrl+T copy 2FA": {
+    "Tab more · Ctrl+C copy password · Ctrl+B copy username · Ctrl+T copy 2FA": "Tab mehr · Strg+C Passwort kopieren · Strg+B Benutzername kopieren · Strg+T 2FA kopieren"
+  },
   "Time for the focus to return to the target window after the popout closes.": {
     "Time for the focus to return to the target window after the popout closes.": "Zeit, bis der Fokus nach dem Schließen des Popouts wieder im Zielfenster liegt."
+  },
+  "Type %1": {
+    "Type %1": "%1 tippen"
   },
   "Type 2FA code": {
     "Type 2FA code": "2FA-Code tippen"
@@ -125,6 +167,9 @@
   "Type username, Tab, password": {
     "Type username, Tab, password": "Benutzername, Tab, Passwort tippen"
   },
+  "Type username, Tab, password, Tab, 2FA code": {
+    "Type username, Tab, password, Tab, 2FA code": "Benutzername, Tab, Passwort, Tab, 2FA-Code tippen"
+  },
   "Types logins as keystrokes into the window you came from, e.g. a remote desktop without clipboard.": {
     "Types logins as keystrokes into the window you came from, e.g. a remote desktop without clipboard.": "Tippt Logins als Tastendrücke in das Fenster, aus dem du kommst, z. B. einen Remote-Desktop ohne Zwischenablage."
   },
@@ -136,6 +181,9 @@
   },
   "Unlock Bitwarden": {
     "Unlock Bitwarden": "Bitwarden entsperren"
+  },
+  "Username": {
+    "Username": "Benutzername"
   },
   "Wait before typing": {
     "Wait before typing": "Wartezeit vor dem Tippen"
@@ -152,7 +200,7 @@
   "off": {
     "off": "aus"
   },
-  "↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA": {
-    "↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA": "↑↓ auswählen · Enter Passwort · Shift+Enter Benutzername, Tab, Passwort · Strg+Enter Benutzername · Alt+Enter 2FA"
+  "↑↓ select · Enter password · Shift+Enter username, Tab, password · Shift+Alt+Enter + 2FA · Ctrl+Enter username · Alt+Enter 2FA": {
+    "↑↓ select · Enter password · Shift+Enter username, Tab, password · Shift+Alt+Enter + 2FA · Ctrl+Enter username · Alt+Enter 2FA": "↑↓ auswählen · Enter Passwort · Shift+Enter Benutzername, Tab, Passwort · Shift+Alt+Enter + 2FA · Strg+Enter Benutzername · Alt+Enter 2FA"
   }
 }

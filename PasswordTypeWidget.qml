@@ -25,6 +25,13 @@ PluginComponent {
     readonly property int typeDelay: pluginData.typeDelay ?? 800
     readonly property bool pressEnter: pluginData.pressEnter ?? false
     readonly property int autoLockMinutes: pluginData.autoLockMinutes ?? 60
+    readonly property int clipboardClear: pluginData.clipboardClear ?? 30
+    // Extra fields to offer per login, e.g. "E-Mail, Customer number"
+    readonly property var customFields: {
+        const seen = new Set();
+        return String(pluginData.customFields ?? "").split(",").map(f => f.trim())
+            .filter(f => f !== "" && !seen.has(norm(f)) && seen.add(norm(f)));
+    }
 
     readonly property var providerNames: ({ "bw": "Bitwarden", "op": "1Password" })
     readonly property var providerTags: ({ "bw": "BW", "op": "1P" })
@@ -40,6 +47,10 @@ PluginComponent {
     property bool opAutoTried: false
     property string errorText: ""
     property string query: ""
+    // Field names per login ("src:id" -> [names]) for logins whose list entry has
+    // none (1Password), loaded when the row is expanded. Kept apart from the items
+    // so that loading them does not reset the list.
+    property var pfields: ({})
 
     readonly property var items: enabledProviders.reduce((all, p) => all.concat(pitems[p]), [])
     readonly property bool anyUnlocked: enabledProviders.some(p => pstate[p] === "unlocked")
@@ -70,6 +81,35 @@ PluginComponent {
     function setState(p, s) { pstate = setIn(pstate, p, s); }
     function setBusy(p, b) { pbusy = setIn(pbusy, p, b); }
     function setItems(p, list) { pitems = setIn(pitems, p, list); }
+
+    function key(item) { return item.src + ":" + item.id; }
+
+    // Same rule as in vault-helper: no case, spaces, "-", "_", "." or ":"
+    function norm(name) { return String(name).toLowerCase().replace(/[\s_.:-]/g, ""); }
+
+    // The configured fields this login has, in configured order;
+    // null while unknown (1Password before the row was expanded).
+    function fieldsOf(item) {
+        const names = item.fields ?? pfields[key(item)];
+        if (!names)
+            return null;
+        const have = names.map(norm);
+        return customFields.filter(f => have.includes(norm(f)));
+    }
+
+    function loadFields(item) {
+        const k = key(item);
+        if (customFields.length === 0 || item.fields || pfields[k] !== undefined)
+            return;
+        pfields = setIn(pfields, k, null); // loading
+        run(item.src, ["fields", item.id], (code, out) => {
+            let names = [];
+            try {
+                names = code === 0 ? JSON.parse(out) : [];
+            } catch (e) {}
+            pfields = setIn(pfields, k, names);
+        });
+    }
 
     // --- Running the helper ------------------------------------------------------
     Component {
@@ -174,6 +214,7 @@ PluginComponent {
         }
         opAutoTried = true;
         query = "";
+        pfields = {};
         autoLock.stop();
     }
 
@@ -183,6 +224,7 @@ PluginComponent {
             if (pstate[p] !== "unlocked")
                 continue;
             setBusy(p, true);
+            pfields = {};
             run(p, ["sync"], code => {
                 setBusy(p, false);
                 if (code !== 0)
@@ -213,6 +255,7 @@ PluginComponent {
     }
 
     // field: password | username | totp | login (username, Tab, password)
+    //        | logintotp (username, Tab, password, Tab, 2FA code)
     function typeItem(item, field, closeFn) {
         if (!item)
             return;
@@ -223,6 +266,17 @@ PluginComponent {
         // op: "connection reset"). The helper reports errors itself via notify-send.
         run(item.src, ["type", item.id, field, backend, String(keyDelay), String(typeDelay),
                        String(pressEnter), targetLayout]);
+        touch();
+    }
+
+    // Copies a field (password | username | field:NAME) to the clipboard; the helper clears it again
+    // after clipboardClear seconds and reports via notification.
+    function copyItem(item, field, closeFn) {
+        if (!item)
+            return;
+        if (closeFn)
+            closeFn();
+        run(item.src, ["copy", item.id, field, String(clipboardClear)]);
         touch();
     }
 
@@ -276,6 +330,37 @@ PluginComponent {
 
             // Keyboard selection in the list; reset to the top whenever the list changes.
             property int selected: 0
+            // "src:id" of the row whose fields (username, password, extra fields) are shown
+            property string expanded: ""
+
+            function toggleFields(item) {
+                if (!item)
+                    return;
+                const k = root.key(item);
+                expanded = expanded === k ? "" : k;
+                if (expanded !== "") {
+                    root.loadFields(item);
+                    Qt.callLater(() => list.positionViewAtIndex(selected, ListView.Contain));
+                }
+            }
+
+            // Ctrl+1…9 types, Ctrl+Shift+1…9 copies the n-th configured field.
+            // Uses the key position (scan code), since Shift+1 is "!" on most layouts.
+            function fieldShortcut(event) {
+                if (!(event.modifiers & Qt.ControlModifier) || (event.modifiers & Qt.AltModifier))
+                    return false;
+                let n = event.nativeScanCode - 9; // xkb keycodes 10…18 = keys 1…9
+                if (n < 1 || n > 9)
+                    n = event.key >= Qt.Key_1 && event.key <= Qt.Key_9 ? event.key - Qt.Key_0 : 0;
+                if (n < 1 || n > root.customFields.length)
+                    return false;
+                const field = "field:" + root.customFields[n - 1];
+                if (event.modifiers & Qt.ShiftModifier)
+                    root.copyItem(root.filtered[selected], field, popout.closePopout);
+                else
+                    root.typeItem(root.filtered[selected], field, popout.closePopout);
+                return true;
+            }
 
             function select(i) {
                 const n = root.filtered.length;
@@ -285,9 +370,12 @@ PluginComponent {
                 list.positionViewAtIndex(selected, ListView.Contain);
             }
 
-            // Enter: password · Shift: username, Tab, password · Ctrl: username · Alt: 2FA code
+            // Enter: password · Shift: username, Tab, password · Shift+Alt: same + Tab, 2FA code
+            // Ctrl: username · Alt: 2FA code
             function typeSelected(modifiers) {
-                const field = (modifiers & Qt.ShiftModifier) ? "login"
+                const shiftAlt = Qt.ShiftModifier | Qt.AltModifier;
+                const field = (modifiers & shiftAlt) === shiftAlt ? "logintotp"
+                            : (modifiers & Qt.ShiftModifier) ? "login"
                             : (modifiers & Qt.ControlModifier) ? "username"
                             : (modifiers & Qt.AltModifier) ? "totp"
                             : "password";
@@ -323,8 +411,22 @@ PluginComponent {
                     case Qt.Key_Enter:
                         popout.typeSelected(event.modifiers);
                         break;
+                    case Qt.Key_Tab:
+                        popout.toggleFields(root.filtered[popout.selected]);
+                        break;
+                    // Ctrl+C password, Ctrl+B username, Ctrl+T 2FA code, as in KeePassXC
+                    case Qt.Key_C:
+                    case Qt.Key_B:
+                    case Qt.Key_T:
+                        if ((event.modifiers & (Qt.ControlModifier | Qt.ShiftModifier | Qt.AltModifier)) !== Qt.ControlModifier)
+                            return;
+                        root.copyItem(root.filtered[popout.selected],
+                                      event.key === Qt.Key_C ? "password" : event.key === Qt.Key_B ? "username" : "totp",
+                                      popout.closePopout);
+                        break;
                     default:
-                        return; // everything else goes on to the search field
+                        if (!popout.fieldShortcut(event))
+                            return; // everything else goes on to the search field
                     }
                     event.accepted = true;
                 }
@@ -467,6 +569,9 @@ PluginComponent {
                         id: passwordField
                         width: parent.width
                         echoMode: TextInput.Password
+                        // Fonts like JetBrains Mono draw "!=" as "≠", "->" as an arrow...:
+                        // the revealed password must show the characters as typed.
+                        font.features: { "calt": 0, "liga": 0 }
                         showPasswordToggle: true
                         leftIconName: "password"
                         placeholderText: root.tr("Bitwarden master password")
@@ -543,6 +648,7 @@ PluginComponent {
                     visible: root.anyUnlocked
                     width: parent.width
                     leftIconName: "search"
+                    font.features: { "calt": 0, "liga": 0 }
                     showClearButton: true
                     placeholderText: root.tr("Search…")
                     text: root.query
@@ -568,120 +674,223 @@ PluginComponent {
                         required property int index
 
                         width: list.width
-                        height: 52
+                        height: main.height + (fieldBox.visible ? fieldBox.height + Theme.spacingXS : 0)
                         radius: Theme.cornerRadius
                         readonly property bool isSelected: index === popout.selected
+                        readonly property bool isExpanded: popout.expanded === root.key(modelData)
+                        // null: unknown yet (1Password), [] none of the configured fields
+                        readonly property var fields: root.customFields.length > 0 ? root.fieldsOf(modelData) : []
+                        // Lines of the expanded row: username, password, 2FA code, then the extra fields
+                        readonly property var entries: {
+                            const e = [];
+                            if (modelData.user !== "")
+                                e.push({ label: root.tr("Username"), field: "username", typeKey: "Ctrl+Enter", copyKey: "Ctrl+B" });
+                            e.push({ label: root.tr("Password"), field: "password", typeKey: "Enter", copyKey: "Ctrl+C" });
+                            // totp: false = none (Bitwarden), null = unknown (1Password)
+                            if (modelData.totp !== false)
+                                e.push({ label: root.tr("2FA code"), field: "totp", typeKey: "Alt+Enter", copyKey: "Ctrl+T" });
+                            for (const f of fields ?? []) {
+                                const n = root.customFields.indexOf(f) + 1;
+                                e.push({ label: f, field: "field:" + f,
+                                         typeKey: n <= 9 ? "Ctrl+" + n : "", copyKey: n <= 9 ? "Ctrl+Shift+" + n : "" });
+                            }
+                            return e;
+                        }
 
                         color: isSelected ? Theme.primaryHover
                                : rowArea.containsMouse ? Theme.surfaceContainerHigh
                                : "transparent"
 
-                        MouseArea {
-                            id: rowArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.typeItem(row.modelData, "password", popout.closePopout)
-                        }
+                        Item {
+                            id: main
+                            width: parent.width
+                            height: 52
 
-                        // Favorite star: filled for favorites, faint outline otherwise
-                        DCommon.DActionButton {
-                            id: star
-                            anchors.left: parent.left
-                            anchors.leftMargin: Theme.spacingXS
-                            anchors.verticalCenter: parent.verticalCenter
-                            iconName: "star"
-                            iconFilled: row.modelData.fav
-                            iconColor: row.modelData.fav ? Theme.primary : Theme.surfaceVariantText
-                            opacity: row.modelData.fav || rowArea.containsMouse ? 1 : 0.45
-                            tooltipText: row.modelData.fav ? root.tr("Remove from favorites") : root.tr("Add to favorites")
-                            onClicked: root.toggleFavorite(row.modelData)
-                        }
+                            MouseArea {
+                                id: rowArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.typeItem(row.modelData, "password", popout.closePopout)
+                            }
 
-                        Column {
-                            anchors.left: star.right
-                            anchors.leftMargin: Theme.spacingXS
-                            anchors.right: actions.left
-                            anchors.rightMargin: Theme.spacingS
-                            anchors.verticalCenter: parent.verticalCenter
+                            // Favorite star: filled for favorites, faint outline otherwise
+                            DCommon.DActionButton {
+                                id: star
+                                anchors.left: parent.left
+                                anchors.leftMargin: Theme.spacingXS
+                                anchors.verticalCenter: parent.verticalCenter
+                                iconName: "star"
+                                iconFilled: row.modelData.fav
+                                iconColor: row.modelData.fav ? Theme.primary : Theme.surfaceVariantText
+                                opacity: row.modelData.fav || rowArea.containsMouse ? 1 : 0.45
+                                tooltipText: row.modelData.fav ? root.tr("Remove from favorites") : root.tr("Add to favorites")
+                                onClicked: root.toggleFavorite(row.modelData)
+                            }
 
-                            Row {
-                                width: parent.width
-                                spacing: Theme.spacingXS
+                            Column {
+                                anchors.left: star.right
+                                anchors.leftMargin: Theme.spacingXS
+                                anchors.right: actions.left
+                                anchors.rightMargin: Theme.spacingS
+                                anchors.verticalCenter: parent.verticalCenter
 
-                                // Source tag, only when both managers are unlocked
-                                Rectangle {
-                                    id: tag
-                                    visible: root.mixed
-                                    width: tagText.implicitWidth + 8
-                                    height: tagText.implicitHeight + 2
-                                    radius: 4
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: row.modelData.src === "op" ? Theme.secondaryContainer : Theme.primaryContainer
+                                Row {
+                                    width: parent.width
+                                    spacing: Theme.spacingXS
+
+                                    // Source tag, only when both managers are unlocked
+                                    Rectangle {
+                                        id: tag
+                                        visible: root.mixed
+                                        width: tagText.implicitWidth + 8
+                                        height: tagText.implicitHeight + 2
+                                        radius: 4
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: row.modelData.src === "op" ? Theme.secondaryContainer : Theme.primaryContainer
+
+                                        StyledText {
+                                            id: tagText
+                                            anchors.centerIn: parent
+                                            text: root.providerTags[row.modelData.src]
+                                            font.pixelSize: Theme.fontSizeSmall - 2
+                                            font.weight: Font.Bold
+                                            color: row.modelData.src === "op" ? Theme.onSecondaryContainer : Theme.onPrimaryContainer
+                                        }
+                                    }
 
                                     StyledText {
-                                        id: tagText
-                                        anchors.centerIn: parent
-                                        text: root.providerTags[row.modelData.src]
-                                        font.pixelSize: Theme.fontSizeSmall - 2
-                                        font.weight: Font.Bold
-                                        color: row.modelData.src === "op" ? Theme.onSecondaryContainer : Theme.onPrimaryContainer
+                                        width: parent.width - (tag.visible ? tag.width + parent.spacing : 0)
+                                        text: row.modelData.name
+                                        elide: Text.ElideRight
+                                        wrapMode: Text.NoWrap
+                                        maximumLineCount: 1
+                                        font.pixelSize: Theme.fontSizeMedium
+                                        color: Theme.surfaceText
+                                        anchors.verticalCenter: parent.verticalCenter
                                     }
                                 }
-
                                 StyledText {
-                                    width: parent.width - (tag.visible ? tag.width + parent.spacing : 0)
-                                    text: row.modelData.name
+                                    width: parent.width
+                                    visible: text !== ""
+                                    text: row.modelData.user
                                     elide: Text.ElideRight
                                     wrapMode: Text.NoWrap
                                     maximumLineCount: 1
-                                    font.pixelSize: Theme.fontSizeMedium
-                                    color: Theme.surfaceText
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    color: Theme.surfaceVariantText
                                 }
                             }
-                            StyledText {
-                                width: parent.width
-                                visible: text !== ""
-                                text: row.modelData.user
-                                elide: Text.ElideRight
-                                wrapMode: Text.NoWrap
-                                maximumLineCount: 1
-                                font.pixelSize: Theme.fontSizeSmall
-                                color: Theme.surfaceVariantText
+
+                            Row {
+                                id: actions
+                                anchors.right: parent.right
+                                anchors.rightMargin: Theme.spacingXS
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 0
+
+                                DankActionButton {
+                                    iconName: row.isExpanded ? "expand_less" : "expand_more"
+                                    tooltipText: (row.isExpanded ? root.tr("Show less") : root.tr("Show more")) + " (Tab)"
+                                    onClicked: {
+                                        popout.selected = row.index;
+                                        popout.toggleFields(row.modelData);
+                                    }
+                                }
+                                DankActionButton {
+                                    visible: row.modelData.user !== ""
+                                    iconName: "person"
+                                    tooltipText: root.tr("Type username") + " (Ctrl+Enter)"
+                                    onClicked: root.typeItem(row.modelData, "username", popout.closePopout)
+                                }
+                                DankActionButton {
+                                    visible: row.modelData.user !== ""
+                                    iconName: "login"
+                                    tooltipText: root.tr("Type username, Tab, password") + " (Shift+Enter)"
+                                    onClicked: root.typeItem(row.modelData, "login", popout.closePopout)
+                                }
+                                DankActionButton {
+                                    visible: row.modelData.user !== "" && row.modelData.totp !== false
+                                    iconName: "verified_user"
+                                    tooltipText: root.tr("Type username, Tab, password, Tab, 2FA code") + " (Shift+Alt+Enter)"
+                                    onClicked: root.typeItem(row.modelData, "logintotp", popout.closePopout)
+                                }
+                                // totp: true / false for Bitwarden, null (unknown) for 1Password
+                                DankActionButton {
+                                    visible: row.modelData.totp !== false
+                                    iconName: "pin"
+                                    tooltipText: root.tr("Type 2FA code") + " (Alt+Enter)"
+                                    onClicked: root.typeItem(row.modelData, "totp", popout.closePopout)
+                                }
+                                DankActionButton {
+                                    iconName: "keyboard"
+                                    tooltipText: root.tr("Type password") + " (Enter)"
+                                    onClicked: root.typeItem(row.modelData, "password", popout.closePopout)
+                                }
                             }
                         }
 
-                        Row {
-                            id: actions
+                        // Username, password, 2FA code and extra fields: name, type, copy
+                        Column {
+                            id: fieldBox
+                            visible: row.isExpanded
+                            anchors.top: main.bottom
+                            anchors.left: parent.left
                             anchors.right: parent.right
+                            anchors.leftMargin: Theme.spacingXL + Theme.spacingL
                             anchors.rightMargin: Theme.spacingXS
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 0
 
-                            DankActionButton {
-                                visible: row.modelData.user !== ""
-                                iconName: "person"
-                                tooltipText: root.tr("Type username") + " (Ctrl+Enter)"
-                                onClicked: root.typeItem(row.modelData, "username", popout.closePopout)
+                            Repeater {
+                                model: row.entries
+
+                                Item {
+                                    id: fieldRow
+                                    required property var modelData
+
+                                    width: fieldBox.width
+                                    height: 32
+
+                                    StyledText {
+                                        anchors.left: parent.left
+                                        anchors.right: fieldButtons.left
+                                        anchors.rightMargin: Theme.spacingS
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: fieldRow.modelData.label
+                                        elide: Text.ElideRight
+                                        wrapMode: Text.NoWrap
+                                        maximumLineCount: 1
+                                        font.pixelSize: Theme.fontSizeSmall
+                                        color: Theme.surfaceText
+                                    }
+
+                                    Row {
+                                        id: fieldButtons
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+
+                                        DankActionButton {
+                                            iconName: "keyboard"
+                                            tooltipText: root.tr("Type %1").arg(fieldRow.modelData.label)
+                                                         + (fieldRow.modelData.typeKey ? " (" + fieldRow.modelData.typeKey + ")" : "")
+                                            onClicked: root.typeItem(row.modelData, fieldRow.modelData.field, popout.closePopout)
+                                        }
+                                        DankActionButton {
+                                            iconName: "content_copy"
+                                            tooltipText: root.tr("Copy %1").arg(fieldRow.modelData.label)
+                                                         + (fieldRow.modelData.copyKey ? " (" + fieldRow.modelData.copyKey + ")" : "")
+                                            onClicked: root.copyItem(row.modelData, fieldRow.modelData.field, popout.closePopout)
+                                        }
+                                    }
+                                }
                             }
-                            DankActionButton {
-                                visible: row.modelData.user !== ""
-                                iconName: "login"
-                                tooltipText: root.tr("Type username, Tab, password") + " (Shift+Enter)"
-                                onClicked: root.typeItem(row.modelData, "login", popout.closePopout)
-                            }
-                            // totp: true / false for Bitwarden, null (unknown) for 1Password
-                            DankActionButton {
-                                visible: row.modelData.totp !== false
-                                iconName: "pin"
-                                tooltipText: root.tr("Type 2FA code") + " (Alt+Enter)"
-                                onClicked: root.typeItem(row.modelData, "totp", popout.closePopout)
-                            }
-                            DankActionButton {
-                                iconName: "keyboard"
-                                tooltipText: root.tr("Type password") + " (Enter)"
-                                onClicked: root.typeItem(row.modelData, "password", popout.closePopout)
+
+                            StyledText {
+                                visible: row.fields === null
+                                height: 32
+                                verticalAlignment: Text.AlignVCenter
+                                text: root.tr("Loading fields…")
+                                font.pixelSize: Theme.fontSizeSmall
+                                color: Theme.surfaceVariantText
                             }
                         }
                     }
@@ -700,7 +909,10 @@ PluginComponent {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
-                    text: root.tr("↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA")
+                    text: root.tr("↑↓ select · Enter password · Shift+Enter username, Tab, password · Shift+Alt+Enter + 2FA · Ctrl+Enter username · Alt+Enter 2FA")
+                          + " · " + root.tr("Tab more · Ctrl+C copy password · Ctrl+B copy username · Ctrl+T copy 2FA")
+                          + (root.customFields.length > 0
+                             ? " · " + root.tr("Ctrl+1…9 type field · Ctrl+Shift+1…9 copy field") : "")
                     font.pixelSize: Theme.fontSizeSmall - 1
                     color: Theme.surfaceVariantText
                 }

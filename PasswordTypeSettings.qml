@@ -96,6 +96,26 @@ PluginSettings {
         defaultValue: false
     }
 
+    // --- Extra fields ---
+    StringSetting {
+        settingKey: "customFields"
+        label: root.tr("Extra fields")
+        description: root.tr("Comma-separated names of further fields to type or copy per login, e.g. custom fields in Bitwarden or fields in 1Password. Case, spaces and hyphens don't matter (\"E-Mail\" = \"email\").")
+        placeholder: root.tr("E-Mail, Customer number")
+        defaultValue: ""
+    }
+
+    SliderSetting {
+        id: clipboardClear
+        settingKey: "clipboardClear"
+        label: root.tr("Clear clipboard after") + ": " + (clipboardClear.value === 0 ? root.tr("off") : clipboardClear.value + " s")
+        description: root.tr("Copied values are removed from the clipboard after this long, unless something else was copied in between.")
+        defaultValue: 30
+        minimum: 0
+        maximum: 300
+        unit: "s"
+    }
+
     // --- Security ---
     SliderSetting {
         id: autoLock

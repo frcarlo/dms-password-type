@@ -17,6 +17,9 @@
   "1Password: turn on \"Integrate with 1Password CLI\" in the app under Settings > Developer.": {
     "1Password: turn on \"Integrate with 1Password CLI\" in the app under Settings > Developer.": "1Password: zet in de app onder Instellingen > Ontwikkelaar \"Integrate with 1Password CLI\" aan."
   },
+  "2FA code": {
+    "2FA code": "2FA-code"
+  },
   "Add to favorites": {
     "Add to favorites": "Aan favorieten toevoegen"
   },
@@ -38,17 +41,38 @@
   "Bitwarden: the CLI is not logged in. Run \"bw login\" once in a terminal.": {
     "Bitwarden: the CLI is not logged in. Run \"bw login\" once in a terminal.": "Bitwarden: de CLI is niet ingelogd. Voer één keer \"bw login\" uit in een terminal."
   },
+  "Clear clipboard after": {
+    "Clear clipboard after": "Klembord wissen na"
+  },
+  "Comma-separated names of further fields to type or copy per login, e.g. custom fields in Bitwarden or fields in 1Password. Case, spaces and hyphens don't matter (\"E-Mail\" = \"email\").": {
+    "Comma-separated names of further fields to type or copy per login, e.g. custom fields in Bitwarden or fields in 1Password. Case, spaces and hyphens don't matter (\"E-Mail\" = \"email\").": "Door komma's gescheiden namen van extra velden die je per login kunt typen of kopiëren, bijv. aangepaste velden in Bitwarden of velden in 1Password. Hoofdletters, spaties en streepjes maken niet uit (\"E-Mail\" = \"email\")."
+  },
+  "Copied values are removed from the clipboard after this long, unless something else was copied in between.": {
+    "Copied values are removed from the clipboard after this long, unless something else was copied in between.": "Gekopieerde waarden worden na deze tijd van het klembord verwijderd, tenzij er intussen iets anders is gekopieerd."
+  },
+  "Copy %1": {
+    "Copy %1": "%1 kopiëren"
+  },
   "Could not read the vault.": {
     "Could not read the vault.": "Kluis kon niet worden gelezen."
   },
   "Could not save the favorite.": {
     "Could not save the favorite.": "Favoriet kon niet worden opgeslagen."
   },
+  "Ctrl+1…9 type field · Ctrl+Shift+1…9 copy field": {
+    "Ctrl+1…9 type field · Ctrl+Shift+1…9 copy field": "Ctrl+1…9 veld typen · Ctrl+Shift+1…9 veld kopiëren"
+  },
   "Delay between keys": {
     "Delay between keys": "Pauze tussen toetsen"
   },
+  "E-Mail, Customer number": {
+    "E-Mail, Customer number": "E-mail, Klantnummer"
+  },
   "English (US)": {
     "English (US)": "Engels (VS)"
+  },
+  "Extra fields": {
+    "Extra fields": "Extra velden"
   },
   "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": {
     "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": "Voor ydotool: de indeling die de remote sessie of VM gebruikt, zodat bijv. y/z en speciale tekens goed aankomen."
@@ -58,6 +82,9 @@
   },
   "Keyboard layout of the target": {
     "Keyboard layout of the target": "Toetsenbordindeling van het doel"
+  },
+  "Loading fields…": {
+    "Loading fields…": "Velden laden…"
   },
   "Lock": {
     "Lock": "Vergrendelen"
@@ -83,6 +110,9 @@
   "No password manager enabled": {
     "No password manager enabled": "Geen wachtwoordmanager ingeschakeld"
   },
+  "Password": {
+    "Password": "Wachtwoord"
+  },
   "Password Type": {
     "Password Type": "Password Type"
   },
@@ -104,14 +134,26 @@
   "Sends the login form right away.": {
     "Sends the login form right away.": "Verstuurt het inlogformulier meteen."
   },
+  "Show less": {
+    "Show less": "Minder tonen"
+  },
+  "Show more": {
+    "Show more": "Meer tonen"
+  },
   "Sync failed.": {
     "Sync failed.": "Synchroniseren mislukt."
   },
   "Sync vault": {
     "Sync vault": "Kluis synchroniseren"
   },
+  "Tab more · Ctrl+C copy password · Ctrl+B copy username · Ctrl+T copy 2FA": {
+    "Tab more · Ctrl+C copy password · Ctrl+B copy username · Ctrl+T copy 2FA": "Tab meer · Ctrl+C wachtwoord kopiëren · Ctrl+B gebruikersnaam kopiëren · Ctrl+T 2FA kopiëren"
+  },
   "Time for the focus to return to the target window after the popout closes.": {
     "Time for the focus to return to the target window after the popout closes.": "Tijd tot de focus na het sluiten van de popout terug is in het doelvenster."
+  },
+  "Type %1": {
+    "Type %1": "%1 typen"
   },
   "Type 2FA code": {
     "Type 2FA code": "2FA-code typen"
@@ -125,6 +167,9 @@
   "Type username, Tab, password": {
     "Type username, Tab, password": "Gebruikersnaam, Tab, wachtwoord typen"
   },
+  "Type username, Tab, password, Tab, 2FA code": {
+    "Type username, Tab, password, Tab, 2FA code": "Gebruikersnaam, Tab, wachtwoord, Tab, 2FA-code typen"
+  },
   "Types logins as keystrokes into the window you came from, e.g. a remote desktop without clipboard.": {
     "Types logins as keystrokes into the window you came from, e.g. a remote desktop without clipboard.": "Typt logins als toetsaanslagen in het venster waar je vandaan kwam, bijv. een remote desktop zonder klembord."
   },
@@ -136,6 +181,9 @@
   },
   "Unlock Bitwarden": {
     "Unlock Bitwarden": "Bitwarden ontgrendelen"
+  },
+  "Username": {
+    "Username": "Gebruikersnaam"
   },
   "Wait before typing": {
     "Wait before typing": "Wachttijd voor het typen"
@@ -152,7 +200,7 @@
   "off": {
     "off": "uit"
   },
-  "↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA": {
-    "↑↓ select · Enter password · Shift+Enter username, Tab, password · Ctrl+Enter username · Alt+Enter 2FA": "↑↓ selecteren · Enter wachtwoord · Shift+Enter gebruikersnaam, Tab, wachtwoord · Ctrl+Enter gebruikersnaam · Alt+Enter 2FA"
+  "↑↓ select · Enter password · Shift+Enter username, Tab, password · Shift+Alt+Enter + 2FA · Ctrl+Enter username · Alt+Enter 2FA": {
+    "↑↓ select · Enter password · Shift+Enter username, Tab, password · Shift+Alt+Enter + 2FA · Ctrl+Enter username · Alt+Enter 2FA": "↑↓ selecteren · Enter wachtwoord · Shift+Enter gebruikersnaam, Tab, wachtwoord · Shift+Alt+Enter + 2FA · Ctrl+Enter gebruikersnaam · Alt+Enter 2FA"
   }
 }

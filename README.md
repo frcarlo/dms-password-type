@@ -8,7 +8,9 @@ sessions where the clipboard is blocked: the remote side just sees typing.
 
 - One list for Bitwarden and 1Password, tagged BW / 1P when both are unlocked
 - Search and pick with the keyboard: arrow keys select, Enter types
-- Per login: type password, username, username + Tab + password, or the 2FA code
+- Per login: type password, username, username + Tab + password (optionally + Tab + 2FA code), or the 2FA code
+- Copy password, username, 2FA code or an extra field to the clipboard where it is allowed (cleared again after 30 s)
+- Extra fields such as *E-Mail* or *Customer number*, set in the settings, to type or copy
 - Favorites first; the star toggles the manager's own favorite flag, so it syncs to its other apps
 - Open it from the bar or with a keyboard shortcut, also while a remote desktop grabs the keyboard
 - Right-click the icon to lock; auto-lock after inactivity
@@ -17,6 +19,7 @@ sessions where the clipboard is blocked: the remote side just sees typing.
 ## Requirements
 
 - `jq` and `notify-send` (libnotify)
+- For copying: `wl-copy` / `wl-paste` (wl-clipboard)
 - A typing tool: `wtype` (default, for local windows) or, for remote desktops and VMs, `ydotool` with a running `ydotoold` and `python3`
 - Bitwarden: the Bitwarden CLI `bw`
 - 1Password: the 1Password app and its CLI `op`
@@ -96,8 +99,18 @@ Keyboard: type to search, ↑/↓ (or Page Up/Down) to select, then
 | --- | --- |
 | Enter | Password |
 | Shift+Enter | Username, Tab, password |
+| Shift+Alt+Enter | Username, Tab, password, Tab, 2FA code |
 | Ctrl+Enter | Username |
 | Alt+Enter | 2FA code |
+
+| Key | Does |
+| --- | --- |
+| Tab | Expands the selected login: username, password, 2FA code and extra fields, each to type or copy |
+| Ctrl+C | Copies the password |
+| Ctrl+B | Copies the username |
+| Ctrl+T | Copies the 2FA code |
+| Ctrl+1 … 9 | Types the 1st … 9th extra field (see below) |
+| Ctrl+Shift+1 … 9 | Copies the 1st … 9th extra field |
 
 The buttons on each row do the same with the mouse. 1Password does not say in
 its item list which logins have a 2FA code, so the 2FA button is shown for all
@@ -122,12 +135,34 @@ for the *Keyboard layout of the target* (German or US), see `scripts/keytype`.
 | Delay between keys | 15 ms | Raise it if characters go missing in the remote session |
 | Wait before typing | 0.8 s | Time for the focus to return to the target window |
 | Press Enter after typing | off | Sends the login form right away |
+| Extra fields | empty | Comma-separated field names, e.g. `E-Mail, Customer number` |
+| Clear clipboard after | 30 s | Removes a copied value from the clipboard again; 0 keeps it |
 | Auto-lock | 60 min | Locks after this long without use; 0 turns it off |
+
+## Extra fields
+
+Logins often carry more than username and password: an e-mail address next to a
+login name, a customer number, a PIN. Enter their names under *Extra fields*,
+separated by commas. When you expand a login (arrow button or Tab), the fields it
+actually has are listed below username, password and 2FA code, each with a button to type
+it and one to copy it.
+
+Names are matched without case, spaces, `-`, `_`, `.` and `:`, so `E-Mail`
+also finds `email` and `e_mail`. Bitwarden: custom fields of the item (text and
+hidden). 1Password: any field of the item by its label, including section
+fields; since the item list has no fields, they are loaded when you expand a row.
+
+## Copying
+
+Copying uses `wl-copy --sensitive`, which asks clipboard managers to keep the
+value out of their history. After *Clear clipboard after* the clipboard is
+emptied, but only if it still holds the copied value. Like typing, the value goes
+from the CLI to `wl-copy` via stdin and never reaches the widget.
 
 ## How it works
 
 All password manager access goes through `scripts/vault-helper`. The widget only
-receives id, name, username and URL of each login. When typing, the helper pipes
+receives id, name, username, URL and the names of extra fields of each login. When typing, the helper pipes
 the secret from `bw get` / `op item get` straight into `wtype` / `scripts/keytype` via
 stdin, so it is never a command-line argument.
 
