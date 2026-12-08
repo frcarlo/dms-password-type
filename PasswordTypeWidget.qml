@@ -303,7 +303,7 @@ PluginComponent {
 
     // --- Bar ------------------------------------------------------------------
     horizontalBarPill: Component {
-        DankIcon {
+        DCommon.DIcon {
             name: root.anyUnlocked ? "key" : "lock"
             size: Theme.iconSize - 6
             color: root.anyUnlocked ? Theme.primary : Theme.surfaceText
@@ -311,7 +311,7 @@ PluginComponent {
     }
 
     verticalBarPill: Component {
-        DankIcon {
+        DCommon.DIcon {
             name: root.anyUnlocked ? "key" : "lock"
             size: Theme.iconSize - 6
             color: root.anyUnlocked ? Theme.primary : Theme.surfaceText
@@ -487,7 +487,7 @@ PluginComponent {
                     width: parent.width
                     height: 40
 
-                    DankIcon {
+                    DCommon.DIcon {
                         id: headIcon
                         name: root.anyUnlocked ? "key" : "lock"
                         size: Theme.iconSize + 4
@@ -531,12 +531,12 @@ PluginComponent {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: Theme.spacingXS
 
-                        DankActionButton {
+                        DCommon.DActionButton {
                             iconName: "sync"
                             tooltipText: root.tr("Sync vault")
                             onClicked: root.sync()
                         }
-                        DankActionButton {
+                        DCommon.DActionButton {
                             iconName: "lock"
                             tooltipText: root.tr("Lock")
                             onClicked: {
@@ -583,7 +583,7 @@ PluginComponent {
                         }
                     }
 
-                    DankButton {
+                    DCommon.DButton {
                         text: root.tr("Unlock Bitwarden")
                         enabled: !root.pbusy.bw
                         anchors.right: parent.right
@@ -623,7 +623,7 @@ PluginComponent {
                         color: Theme.surfaceVariantText
                     }
 
-                    DankButton {
+                    DCommon.DButton {
                         id: opButton
                         text: root.tr("Unlock 1Password")
                         enabled: !root.pbusy.op
@@ -789,7 +789,7 @@ PluginComponent {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 0
 
-                                DankActionButton {
+                                DCommon.DActionButton {
                                     iconName: row.isExpanded ? "expand_less" : "expand_more"
                                     tooltipText: (row.isExpanded ? root.tr("Show less") : root.tr("Show more")) + " (Tab)"
                                     onClicked: {
@@ -797,32 +797,32 @@ PluginComponent {
                                         popout.toggleFields(row.modelData);
                                     }
                                 }
-                                DankActionButton {
+                                DCommon.DActionButton {
                                     visible: row.modelData.user !== ""
                                     iconName: "person"
                                     tooltipText: root.tr("Type username") + " (Ctrl+Enter)"
                                     onClicked: root.typeItem(row.modelData, "username", popout.closePopout)
                                 }
-                                DankActionButton {
+                                DCommon.DActionButton {
                                     visible: row.modelData.user !== ""
                                     iconName: "login"
                                     tooltipText: root.tr("Type username, Tab, password") + " (Shift+Enter)"
                                     onClicked: root.typeItem(row.modelData, "login", popout.closePopout)
                                 }
-                                DankActionButton {
+                                DCommon.DActionButton {
                                     visible: row.modelData.user !== "" && row.modelData.totp !== false
                                     iconName: "verified_user"
                                     tooltipText: root.tr("Type username, Tab, password, Tab, 2FA code") + " (Shift+Alt+Enter)"
                                     onClicked: root.typeItem(row.modelData, "logintotp", popout.closePopout)
                                 }
                                 // totp: true / false for Bitwarden, null (unknown) for 1Password
-                                DankActionButton {
+                                DCommon.DActionButton {
                                     visible: row.modelData.totp !== false
                                     iconName: "pin"
                                     tooltipText: root.tr("Type 2FA code") + " (Alt+Enter)"
                                     onClicked: root.typeItem(row.modelData, "totp", popout.closePopout)
                                 }
-                                DankActionButton {
+                                DCommon.DActionButton {
                                     iconName: "keyboard"
                                     tooltipText: root.tr("Type password") + " (Enter)"
                                     onClicked: root.typeItem(row.modelData, "password", popout.closePopout)
@@ -868,13 +868,13 @@ PluginComponent {
                                         anchors.right: parent.right
                                         anchors.verticalCenter: parent.verticalCenter
 
-                                        DankActionButton {
+                                        DCommon.DActionButton {
                                             iconName: "keyboard"
                                             tooltipText: root.tr("Type %1").arg(fieldRow.modelData.label)
                                                          + (fieldRow.modelData.typeKey ? " (" + fieldRow.modelData.typeKey + ")" : "")
                                             onClicked: root.typeItem(row.modelData, fieldRow.modelData.field, popout.closePopout)
                                         }
-                                        DankActionButton {
+                                        DCommon.DActionButton {
                                             iconName: "content_copy"
                                             tooltipText: root.tr("Copy %1").arg(fieldRow.modelData.label)
                                                          + (fieldRow.modelData.copyKey ? " (" + fieldRow.modelData.copyKey + ")" : "")
