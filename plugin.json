@@ -2,7 +2,7 @@
     "id": "passwordType",
     "name": "Password Type",
     "description": "Pick a login from Bitwarden or 1Password in the bar and have it typed as keystrokes, for remote desktops without clipboard. Favorites first, 2FA codes, username + Tab + password.",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "license": "MIT",
     "author": "frcarlo",
     "type": "widget",
