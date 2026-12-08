@@ -50,6 +50,9 @@
   "Copied values are removed from the clipboard after this long, unless something else was copied in between.": {
     "Copied values are removed from the clipboard after this long, unless something else was copied in between.": "Kopierte Werte werden nach dieser Zeit aus der Zwischenablage entfernt, außer es wurde inzwischen etwas anderes kopiert."
   },
+  "Copy": {
+    "Copy": "Kopieren"
+  },
   "Copy %1": {
     "Copy %1": "%1 kopieren"
   },
@@ -59,8 +62,8 @@
   "Could not save the favorite.": {
     "Could not save the favorite.": "Favorit konnte nicht gespeichert werden."
   },
-  "Ctrl+1…9 type field · Ctrl+Shift+1…9 copy field": {
-    "Ctrl+1…9 type field · Ctrl+Shift+1…9 copy field": "Strg+1…9 Feld tippen · Strg+Shift+1…9 Feld kopieren"
+  "Ctrl": {
+    "Ctrl": "Strg"
   },
   "Delay between keys": {
     "Delay between keys": "Pause zwischen Tasten"
@@ -73,6 +76,9 @@
   },
   "Extra fields": {
     "Extra fields": "Zusätzliche Felder"
+  },
+  "Field": {
+    "Field": "Feld"
   },
   "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": {
     "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": "Für ydotool: das Layout der Remote-Sitzung oder VM, damit z.B. y/z und Sonderzeichen stimmen."
@@ -94,6 +100,9 @@
   },
   "Locks after this long without use. 1Password follows the lock state of its app.": {
     "Locks after this long without use. 1Password follows the lock state of its app.": "Sperrt nach so langer Zeit ohne Nutzung. 1Password folgt dem Sperrzustand seiner App."
+  },
+  "Navigate": {
+    "Navigate": "Navigieren"
   },
   "Needs the CLI (bw), logged in once with \"bw login\". Unlock with the master password in the popout.": {
     "Needs the CLI (bw), logged in once with \"bw login\". Unlock with the master password in the popout.": "Braucht die CLI (bw), einmalig angemeldet mit \"bw login\". Entsperrt wird mit dem Master-Passwort im Popout."
@@ -146,11 +155,11 @@
   "Sync vault": {
     "Sync vault": "Tresor synchronisieren"
   },
-  "Tab more · Ctrl+C copy password · Ctrl+B copy username · Ctrl+T copy 2FA": {
-    "Tab more · Ctrl+C copy password · Ctrl+B copy username · Ctrl+T copy 2FA": "Tab mehr · Strg+C Passwort kopieren · Strg+B Benutzername kopieren · Strg+T 2FA kopieren"
-  },
   "Time for the focus to return to the target window after the popout closes.": {
     "Time for the focus to return to the target window after the popout closes.": "Zeit, bis der Fokus nach dem Schließen des Popouts wieder im Zielfenster liegt."
+  },
+  "Type": {
+    "Type": "Tippen"
   },
   "Type %1": {
     "Type %1": "%1 tippen"
@@ -182,6 +191,12 @@
   "Unlock Bitwarden": {
     "Unlock Bitwarden": "Bitwarden entsperren"
   },
+  "User ⇥ password": {
+    "User ⇥ password": "Benutzer ⇥ Passwort"
+  },
+  "User ⇥ password ⇥ 2FA": {
+    "User ⇥ password ⇥ 2FA": "Benutzer ⇥ Passwort ⇥ 2FA"
+  },
   "Username": {
     "Username": "Benutzername"
   },
@@ -197,10 +212,13 @@
   "Wrong master password.": {
     "Wrong master password.": "Falsches Master-Passwort."
   },
+  "more actions": {
+    "more actions": "weitere Aktionen"
+  },
   "off": {
     "off": "aus"
   },
-  "↑↓ select · Enter password · Shift+Enter username, Tab, password · Shift+Alt+Enter + 2FA · Ctrl+Enter username · Alt+Enter 2FA": {
-    "↑↓ select · Enter password · Shift+Enter username, Tab, password · Shift+Alt+Enter + 2FA · Ctrl+Enter username · Alt+Enter 2FA": "↑↓ auswählen · Enter Passwort · Shift+Enter Benutzername, Tab, Passwort · Shift+Alt+Enter + 2FA · Strg+Enter Benutzername · Alt+Enter 2FA"
+  "select": {
+    "select": "auswählen"
   }
 }

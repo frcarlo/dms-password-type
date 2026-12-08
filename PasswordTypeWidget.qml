@@ -904,17 +904,126 @@ PluginComponent {
                     color: Theme.surfaceVariantText
                 }
 
-                StyledText {
+                // --- Shortcut cheat sheet: one wrapping line of keycap + label pairs per group ---
+                Column {
+                    id: shortcutHelp
                     visible: root.anyUnlocked && root.filtered.length > 0
                     width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    text: root.tr("↑↓ select · Enter password · Shift+Enter username, Tab, password · Shift+Alt+Enter + 2FA · Ctrl+Enter username · Alt+Enter 2FA")
-                          + " · " + root.tr("Tab more · Ctrl+C copy password · Ctrl+B copy username · Ctrl+T copy 2FA")
-                          + (root.customFields.length > 0
-                             ? " · " + root.tr("Ctrl+1…9 type field · Ctrl+Shift+1…9 copy field") : "")
-                    font.pixelSize: Theme.fontSizeSmall - 1
-                    color: Theme.surfaceVariantText
+                    spacing: Theme.spacingS
+
+                    readonly property string ctrl: root.tr("Ctrl")
+                    readonly property var typeKeys: [
+                        { keys: "Enter", label: root.tr("Password") },
+                        { keys: "Shift+Enter", label: root.tr("User ⇥ password") },
+                        { keys: "Shift+Alt+Enter", label: root.tr("User ⇥ password ⇥ 2FA") },
+                        { keys: ctrl + "+Enter", label: root.tr("Username") },
+                        { keys: "Alt+Enter", label: root.tr("2FA code") }
+                    ].concat(root.customFields.length > 0
+                             ? [{ keys: ctrl + "+1…9", label: root.tr("Field") }] : [])
+                    readonly property var copyKeys: [
+                        { keys: ctrl + "+C", label: root.tr("Password") },
+                        { keys: ctrl + "+B", label: root.tr("Username") },
+                        { keys: ctrl + "+T", label: root.tr("2FA code") }
+                    ].concat(root.customFields.length > 0
+                             ? [{ keys: ctrl + "+Shift+1…9", label: root.tr("Field") }] : [])
+
+                    component KeyCap: Rectangle {
+                        property alias text: capText.text
+                        width: capText.implicitWidth + 10
+                        height: capText.implicitHeight + 4
+                        radius: 4
+                        color: Theme.surfaceContainerHigh
+                        border.width: 1
+                        border.color: Qt.rgba(Theme.surfaceVariantText.r, Theme.surfaceVariantText.g,
+                                              Theme.surfaceVariantText.b, 0.25)
+                        StyledText {
+                            id: capText
+                            anchors.centerIn: parent
+                            font.pixelSize: Theme.fontSizeSmall - 2
+                            color: Theme.surfaceText
+                        }
+                    }
+
+                    readonly property var navKeys: [
+                        { keys: "↑↓", label: root.tr("select") },
+                        { keys: "Tab", label: root.tr("more actions") }
+                    ]
+
+                    // Width of the widest group title, so all groups line up
+                    TextMetrics {
+                        id: titleMetrics
+                        font.pixelSize: Theme.fontSizeSmall - 1
+                        font.weight: Font.Medium
+                        text: [root.tr("Type"), root.tr("Copy"), root.tr("Navigate")]
+                              .reduce((a, b) => a.length >= b.length ? a : b)
+                    }
+                    readonly property real titleWidth: titleMetrics.advanceWidth + 4
+
+                    // One line per group: title on the left, then key+label pairs that wrap
+                    component ShortcutGroup: Row {
+                        id: group
+                        property string title
+                        property real titleWidth
+                        property var entries: []
+                        spacing: Theme.spacingS
+                        StyledText {
+                            width: group.titleWidth
+                            height: 20
+                            verticalAlignment: Text.AlignVCenter
+                            text: group.title
+                            font.pixelSize: Theme.fontSizeSmall - 1
+                            font.weight: Font.Medium
+                            color: Theme.primary
+                        }
+                        Flow {
+                            width: group.width - group.titleWidth - group.spacing
+                            spacing: Theme.spacingM
+                            Repeater {
+                                model: group.entries
+                                Row {
+                                    required property var modelData
+                                    height: 20
+                                    spacing: 5
+                                    KeyCap {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.keys
+                                    }
+                                    StyledText {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.label
+                                        font.pixelSize: Theme.fontSizeSmall - 1
+                                        color: Theme.surfaceVariantText
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: parent.width
+                        height: 1
+                        color: Qt.rgba(Theme.surfaceVariantText.r, Theme.surfaceVariantText.g,
+                                       Theme.surfaceVariantText.b, 0.15)
+                    }
+
+                    ShortcutGroup {
+                        width: parent.width
+                        title: root.tr("Type")
+                        titleWidth: shortcutHelp.titleWidth
+                        entries: shortcutHelp.typeKeys
+                    }
+                    ShortcutGroup {
+                        width: parent.width
+                        title: root.tr("Copy")
+                        titleWidth: shortcutHelp.titleWidth
+                        entries: shortcutHelp.copyKeys
+                    }
+                    ShortcutGroup {
+                        width: parent.width
+                        title: root.tr("Navigate")
+                        titleWidth: shortcutHelp.titleWidth
+                        entries: shortcutHelp.navKeys
+                    }
                 }
             }
         }

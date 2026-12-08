@@ -50,6 +50,9 @@
   "Copied values are removed from the clipboard after this long, unless something else was copied in between.": {
     "Copied values are removed from the clipboard after this long, unless something else was copied in between.": "Gekopieerde waarden worden na deze tijd van het klembord verwijderd, tenzij er intussen iets anders is gekopieerd."
   },
+  "Copy": {
+    "Copy": "Kopiëren"
+  },
   "Copy %1": {
     "Copy %1": "%1 kopiëren"
   },
@@ -59,8 +62,8 @@
   "Could not save the favorite.": {
     "Could not save the favorite.": "Favoriet kon niet worden opgeslagen."
   },
-  "Ctrl+1…9 type field · Ctrl+Shift+1…9 copy field": {
-    "Ctrl+1…9 type field · Ctrl+Shift+1…9 copy field": "Ctrl+1…9 veld typen · Ctrl+Shift+1…9 veld kopiëren"
+  "Ctrl": {
+    "Ctrl": "Ctrl"
   },
   "Delay between keys": {
     "Delay between keys": "Pauze tussen toetsen"
@@ -73,6 +76,9 @@
   },
   "Extra fields": {
     "Extra fields": "Extra velden"
+  },
+  "Field": {
+    "Field": "Veld"
   },
   "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": {
     "For ydotool: the layout the remote session or VM uses, so that e.g. y/z and special characters come out right.": "Voor ydotool: de indeling die de remote sessie of VM gebruikt, zodat bijv. y/z en speciale tekens goed aankomen."
@@ -94,6 +100,9 @@
   },
   "Locks after this long without use. 1Password follows the lock state of its app.": {
     "Locks after this long without use. 1Password follows the lock state of its app.": "Vergrendelt na zo lang zonder gebruik. 1Password volgt de vergrendelstatus van de eigen app."
+  },
+  "Navigate": {
+    "Navigate": "Navigeren"
   },
   "Needs the CLI (bw), logged in once with \"bw login\". Unlock with the master password in the popout.": {
     "Needs the CLI (bw), logged in once with \"bw login\". Unlock with the master password in the popout.": "Vereist de CLI (bw), één keer ingelogd met \"bw login\". Ontgrendelen gaat met het hoofdwachtwoord in de popout."
@@ -146,11 +155,11 @@
   "Sync vault": {
     "Sync vault": "Kluis synchroniseren"
   },
-  "Tab more · Ctrl+C copy password · Ctrl+B copy username · Ctrl+T copy 2FA": {
-    "Tab more · Ctrl+C copy password · Ctrl+B copy username · Ctrl+T copy 2FA": "Tab meer · Ctrl+C wachtwoord kopiëren · Ctrl+B gebruikersnaam kopiëren · Ctrl+T 2FA kopiëren"
-  },
   "Time for the focus to return to the target window after the popout closes.": {
     "Time for the focus to return to the target window after the popout closes.": "Tijd tot de focus na het sluiten van de popout terug is in het doelvenster."
+  },
+  "Type": {
+    "Type": "Typen"
   },
   "Type %1": {
     "Type %1": "%1 typen"
@@ -182,6 +191,12 @@
   "Unlock Bitwarden": {
     "Unlock Bitwarden": "Bitwarden ontgrendelen"
   },
+  "User ⇥ password": {
+    "User ⇥ password": "Gebruiker ⇥ wachtwoord"
+  },
+  "User ⇥ password ⇥ 2FA": {
+    "User ⇥ password ⇥ 2FA": "Gebruiker ⇥ wachtwoord ⇥ 2FA"
+  },
   "Username": {
     "Username": "Gebruikersnaam"
   },
@@ -197,10 +212,13 @@
   "Wrong master password.": {
     "Wrong master password.": "Onjuist hoofdwachtwoord."
   },
+  "more actions": {
+    "more actions": "meer acties"
+  },
   "off": {
     "off": "uit"
   },
-  "↑↓ select · Enter password · Shift+Enter username, Tab, password · Shift+Alt+Enter + 2FA · Ctrl+Enter username · Alt+Enter 2FA": {
-    "↑↓ select · Enter password · Shift+Enter username, Tab, password · Shift+Alt+Enter + 2FA · Ctrl+Enter username · Alt+Enter 2FA": "↑↓ selecteren · Enter wachtwoord · Shift+Enter gebruikersnaam, Tab, wachtwoord · Shift+Alt+Enter + 2FA · Ctrl+Enter gebruikersnaam · Alt+Enter 2FA"
+  "select": {
+    "select": "selecteren"
   }
 }
